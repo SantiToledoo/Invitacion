@@ -22,8 +22,10 @@ function hoja_() {
   var libro = SpreadsheetApp.getActiveSpreadsheet();
   var h = libro.getSheetByName("Confirmaciones");
   if (!h) {
-    h = libro.insertSheet("Confirmaciones");
-    h.appendRow(TITULOS);
+    // Usa la primera pestaña (la que ya trae los títulos) y le pone el nombre correcto.
+    h = libro.getSheets()[0] || libro.insertSheet();
+    h.setName("Confirmaciones");
+    if (h.getLastRow() === 0) h.appendRow(TITULOS);
     h.getRange(1, 1, 1, TITULOS.length).setFontWeight("bold").setBackground("#e8ecdc");
     h.setFrozenRows(1);
   }
