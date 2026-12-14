@@ -54,22 +54,47 @@ Creá un álbum compartido en **Google Fotos** (o una carpeta de Google Drive co
 
 ---
 
-## 2. Planilla de confirmaciones (Google Sheets) — recomendado
+## 2. Backend: planilla de Google + panel de los novios
 
-Así cada confirmación llega sola a una planilla de Google, con una pestaña **“Resumen”** que cuenta cuántas personas vienen.
+**Cómo está armado:**
 
-1. Entrá a **sheets.new** (crea una planilla nueva).
+```
+GitHub (este repositorio)                 Google Sheets (tu planilla)
+├─ la invitación (index.html)   ──────▶   ├─ Invitados       ← tu lista, con el estado de cada uno
+├─ el panel (admin.html)        ◀──────   ├─ Confirmaciones  ← historial de respuestas
+└─ backend/Codigo.gs  ── se pega en ──▶   ├─ Resumen         ← totales automáticos
+                                          └─ Ajustes         ← clave del panel
+```
+
+- **El código** (invitación, panel y backend) vive en GitHub.
+- **Los datos** (invitados y respuestas) viven en tu planilla privada de Google. Nunca se suben a GitHub.
+
+### Instalar el backend (una sola vez, desde una computadora)
+1. Abrí tu planilla **“Confirmaciones - Boda Santi y Sol”** en Google Drive.
 2. Menú **Extensiones → Apps Script**.
-3. Borrá lo que aparece y pegá el contenido de **`herramientas/planilla-google.gs`**. Guardá.
-4. **Implementar → Nueva implementación** → tipo **Aplicación web** →
+3. Borrá todo y pegá el contenido de **`backend/Codigo.gs`**. Guardá (💾).
+4. **Implementar → Nueva implementación** → ⚙️ **Aplicación web** →
    *Ejecutar como:* **Yo** · *Quién tiene acceso:* **Cualquier persona** → **Implementar**.
-5. Aceptá los permisos (si aparece “Google no verificó esta app”: *Configuración avanzada → Ir a…*). Es tu propio script, es seguro.
-6. Copiá la **URL de la aplicación web** (termina en `/exec`) y pegala en `config.js`:
-   ```js
-   urlPlanilla: "https://script.google.com/macros/s/XXXXXXXX/exec",
-   ```
+5. Aceptá los permisos (si aparece “Google no verificó esta app”: *Configuración avanzada → Ir a…*).
+6. Copiá la **URL de la aplicación web** (termina en `/exec`) y pegala en `config.js` → `urlPlanilla`.
+7. Abrí la URL una vez en el navegador: se crean solas las pestañas **Invitados, Resumen, Confirmaciones y Ajustes**.
+8. En **Ajustes**, celda **B2**, escribí la **clave** para el panel.
 
-**Si no configurás la planilla**, la confirmación igual funciona: se abre WhatsApp con el mensaje ya escrito para enviarlo al número de `confirmacion.whatsapp`.
+### Actualizar el backend (si cambia `backend/Codigo.gs` en GitHub)
+Pegá el código nuevo, guardá y andá a **Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión → Implementar**. La URL `/exec` no cambia.
+
+### El panel de los novios
+👉 **`https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/admin.html`** (entrás con la clave de Ajustes)
+
+- 📊 Totales: personas confirmadas, cuántos vienen, no vienen y pendientes.
+- 👥 Lista de invitados con su estado, buscador y filtros.
+- ➕ Crear invitaciones: nombre + lugares → link personal → **Enviar por WhatsApp**.
+- 💌 Todas las respuestas: acompañantes, canciones y mensajes.
+- También podés escribir nombres directo en la pestaña **Invitados** de la planilla: al tocar 🔄 Actualizar en el panel se les asigna un código.
+
+**Seguridad:** cada invitado tiene un código propio y no puede confirmar más lugares de los reservados (lo controla la planilla, no el celular). El panel pide clave. Si alguien escribe una fórmula en el formulario, se guarda como texto.
+
+Si no configurás el backend, la confirmación igual funciona: se abre WhatsApp con el mensaje armado para el número de `confirmacion.whatsapp`.
 
 ---
 
@@ -86,18 +111,12 @@ Así cada confirmación llega sola a una planilla de Google, con una pestaña **
 
 ---
 
-## 4. Enviar la invitación (links personalizados)
+## 4. Enviar la invitación
 
-Abrí **`https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/crear-links.html`** (página solo para ustedes):
+Desde el **panel** (`admin.html`) → **➕ Agregar** → nombre y lugares → **💬 Enviar por WhatsApp**.
+Cada invitado recibe un link como `https://.../?c=VD422T`: la invitación lo saluda por su nombre, le muestra sus lugares reservados y su respuesta aparece en tu planilla y en el panel.
 
-1. Escribí el nombre del invitado o familia (ej: “Familia García”).
-2. Elegí cuántos lugares le reservás.
-3. Tocá **Crear link** → **Enviar por WhatsApp**.
-
-El invitado verá “Querida Familia García…”, “Reservamos **4 lugares** para vos” y no podrá confirmar más personas que esas.
-También podés mandar el link general (sin nombre): usa la cantidad de `lugaresPorDefecto`.
-
-Formato manual del link: `https://.../?invitado=Familia%20García&lugares=4`
+Sin backend también funcionan los links manuales: `https://.../?invitado=Familia%20García&lugares=4`.
 
 ---
 
@@ -110,9 +129,9 @@ index.html             → la invitación
 config.js              → ✏️ TODOS tus datos (lo único que hay que editar)
 styles.css             → diseño y colores
 app.js                 → funcionamiento (no hace falta tocarlo)
-crear-links.html       → generador de links para invitados
+admin.html             → panel de los novios (con clave)
+backend/Codigo.gs      → backend: se pega en Apps Script de la planilla
 fotos/  videos/  musica/
-herramientas/planilla-google.gs → código para la planilla de confirmaciones
 ```
 
 ## Probar en tu computadora

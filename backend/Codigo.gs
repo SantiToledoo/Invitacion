@@ -1,0 +1,298 @@
+/**
+ * =====================================================================
+ *  BACKEND DE LA INVITACIÓN — Google Apps Script
+ *  (el código vive en GitHub: backend/Codigo.gs; los datos en la planilla)
+ * =====================================================================
+ *
+ *  La planilla tiene estas pestañas (se crean solas):
+ *   - Invitados       → tu lista: nombre, lugares, teléfono. Cada uno recibe un código
+ *                       y su estado (Pendiente / Viene / No viene) se actualiza solo.
+ *   - Confirmaciones  → historial de todas las respuestas que llegan.
+ *   - Resumen         → totales: cuántas personas vienen, pendientes, etc.
+ *   - Ajustes         → la clave del panel de los novios.
+ *
+ *  INSTALACIÓN (una sola vez, desde una computadora):
+ *   1. En la planilla: Extensiones > Apps Script.
+ *   2. Borrá todo, pegá este archivo completo y guardá (💾).
+ *   3. Implementar > Nueva implementación > ⚙️ "Aplicación web"
+ *        Ejecutar como: Yo   ·   Quién tiene acceso: Cualquier persona
+ *   4. Autorizá los permisos y copiá la URL que termina en /exec.
+ *   5. Pegala en config.js → confirmacion.urlPlanilla
+ *   6. En la pestaña "Ajustes" escribí una clave para el panel (celda B2).
+ *
+ *  ACTUALIZAR (cuando cambie este archivo en GitHub):
+ *   Pegá el código nuevo, guardá y andá a Implementar > Gestionar implementaciones >
+ *   ✏️ Editar > Versión: "Nueva versión" > Implementar. (La URL /exec no cambia.)
+ */
+
+var VERSION = "2.0";
+
+var H_INVITADOS = "Invitados";
+var H_CONFIRMACIONES = "Confirmaciones";
+var H_RESUMEN = "Resumen";
+var H_AJUSTES = "Ajustes";
+
+var COL_INV = ["Código", "Nombre", "Lugares", "Teléfono", "Estado", "Personas confirmadas", "Última respuesta", "Notas"];
+var COL_CONF = ["Fecha", "Código", "Invitación", "Lugares reservados", "Nombre", "¿Asiste?", "Personas",
+                "Acompañantes", "Comida especial", "Canción", "Mensaje"];
+
+var ESTADO_PENDIENTE = "Pendiente", ESTADO_VIENE = "Viene", ESTADO_NO = "No viene";
+
+/* ======================= ENTRADAS HTTP ======================= */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.accion) return responder_(procesar_(p));
+  return responder_({ ok: true, mensaje: "✅ El backend de la invitación está funcionando.", version: VERSION });
+}
+
+function doPost(e) {
+  var datos = {};
+  try {
+    if (e && e.postData && e.postData.contents) datos = JSON.parse(e.postData.contents);
+  } catch (err) {
+    datos = (e && e.parameter) || {};          // compatibilidad con formularios viejos
+  }
+  if (!datos.accion) datos.accion = "confirmar";
+  return responder_(procesar_(datos));
+}
+
+function procesar_(d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    prepararPlanilla_();
+    switch (d.accion) {
+      case "invitacion":    return accionInvitacion_(d);
+      case "confirmar":     return accionConfirmar_(d);
+      case "admin_datos":   return conClave_(d, accionAdminDatos_);
+      case "admin_crear":   return conClave_(d, accionAdminCrear_);
+      case "admin_editar":  return conClave_(d, accionAdminEditar_);
+      case "admin_borrar":  return conClave_(d, accionAdminBorrar_);
+      default:              return { ok: false, error: "Acción desconocida" };
+    }
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function responder_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ======================= ACCIONES PÚBLICAS ======================= */
+
+/** Datos de una invitación personalizada (lo que ve el invitado). */
+function accionInvitacion_(d) {
+  var inv = buscarInvitado_(d.codigo);
+  if (!inv) return { ok: false, error: "no_encontrado" };
+  return { ok: true, nombre: inv.nombre, lugares: inv.lugares, estado: inv.estado, personas: inv.personas };
+}
+
+/** Guarda una confirmación de asistencia. */
+function accionConfirmar_(d) {
+  var codigo = limpiar_(d.codigo, 20).toUpperCase();
+  var inv = codigo ? buscarInvitado_(codigo) : null;
+  if (codigo && !inv) return { ok: false, error: "Invitación no encontrada. Revisá el link que te enviaron." };
+
+  var asiste = d.asiste === "Sí" || d.asiste === "Si" ? "Sí" : "No";
+  var lugares = inv ? inv.lugares : entero_(d.lugaresReservados, 1, 30, 2);
+  var personas = asiste === "Sí" ? entero_(d.personas, 1, lugares, 1) : 0;
+  var nombre = limpiar_(d.nombre, 120) || (inv ? inv.nombre : "");
+  if (!nombre) return { ok: false, error: "Falta el nombre." };
+  var ahora = new Date();
+
+  hoja_(H_CONFIRMACIONES).appendRow([
+    ahora, codigo, inv ? inv.nombre : limpiar_(d.invitacion, 120) || "(link general)", lugares,
+    nombre, asiste, personas, limpiar_(d.acompanantes, 500), limpiar_(d.comida, 300),
+    limpiar_(d.cancion, 200), limpiar_(d.mensaje, 1000)
+  ].map(seguro_));
+
+  if (inv) {
+    hoja_(H_INVITADOS).getRange(inv.fila, 5, 1, 3)
+      .setValues([[asiste === "Sí" ? ESTADO_VIENE : ESTADO_NO, personas, ahora]]);
+  }
+  return { ok: true, personas: personas, asiste: asiste };
+}
+
+/* ======================= ACCIONES DEL PANEL ======================= */
+
+function conClave_(d, fn) {
+  var clave = String(hoja_(H_AJUSTES).getRange("B2").getValue() || "").trim();
+  if (!clave || clave === "ESCRIBÍ-TU-CLAVE-ACÁ") {
+    return { ok: false, error: "sin_clave", mensaje: "Primero escribí una clave en la pestaña Ajustes de la planilla (celda B2)." };
+  }
+  if (String(d.clave || "") !== clave) {
+    Utilities.sleep(1500);   // frena intentos al azar
+    return { ok: false, error: "clave_incorrecta", mensaje: "Clave incorrecta." };
+  }
+  return fn(d);
+}
+
+function accionAdminDatos_() {
+  completarCodigos_();
+  var invitados = leerInvitados_().map(function (i) {
+    return { codigo: i.codigo, nombre: i.nombre, lugares: i.lugares, telefono: i.telefono,
+             estado: i.estado, personas: i.personas, fecha: fechaTexto_(i.fecha), notas: i.notas };
+  });
+  var hc = hoja_(H_CONFIRMACIONES), n = hc.getLastRow() - 1, confirmaciones = [];
+  if (n > 0) {
+    confirmaciones = hc.getRange(2, 1, n, COL_CONF.length).getValues().map(function (r) {
+      return { fecha: fechaTexto_(r[0]), codigo: r[1], invitacion: r[2], lugares: r[3], nombre: r[4], asiste: r[5],
+               personas: r[6], acompanantes: r[7], comida: r[8], cancion: r[9], mensaje: r[10] };
+    }).reverse();
+  }
+  var t = { invitaciones: invitados.length, lugares: 0, vienen: 0, personas: 0, noVienen: 0, pendientes: 0, personasPendientes: 0 };
+  invitados.forEach(function (i) {
+    t.lugares += i.lugares;
+    if (i.estado === ESTADO_VIENE) { t.vienen++; t.personas += i.personas; }
+    else if (i.estado === ESTADO_NO) t.noVienen++;
+    else { t.pendientes++; t.personasPendientes += i.lugares; }
+  });
+  var urlHoja = SpreadsheetApp.getActiveSpreadsheet().getUrl();
+  return { ok: true, version: VERSION, totales: t, invitados: invitados, confirmaciones: confirmaciones, planilla: urlHoja };
+}
+
+function accionAdminCrear_(d) {
+  var nombre = limpiar_(d.nombre, 120);
+  if (!nombre) return { ok: false, mensaje: "Escribí el nombre del invitado." };
+  var codigo = nuevoCodigo_();
+  hoja_(H_INVITADOS).appendRow([codigo, nombre, entero_(d.lugares, 1, 30, 2), limpiar_(d.telefono, 30),
+                                ESTADO_PENDIENTE, "", "", limpiar_(d.notas, 300)].map(seguro_));
+  return { ok: true, codigo: codigo };
+}
+
+function accionAdminEditar_(d) {
+  var inv = buscarInvitado_(d.codigo);
+  if (!inv) return { ok: false, mensaje: "No encontré ese invitado." };
+  hoja_(H_INVITADOS).getRange(inv.fila, 2, 1, 3).setValues([[
+    seguro_(limpiar_(d.nombre, 120) || inv.nombre), entero_(d.lugares, 1, 30, inv.lugares), seguro_(limpiar_(d.telefono, 30))
+  ]]);
+  return { ok: true };
+}
+
+function accionAdminBorrar_(d) {
+  var inv = buscarInvitado_(d.codigo);
+  if (!inv) return { ok: false, mensaje: "No encontré ese invitado." };
+  hoja_(H_INVITADOS).deleteRow(inv.fila);
+  return { ok: true };
+}
+
+/* ======================= PLANILLA ======================= */
+
+function hoja_(nombre) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nombre); }
+
+/** Crea las pestañas que falten, con títulos y formato. */
+function prepararPlanilla_() {
+  var libro = SpreadsheetApp.getActiveSpreadsheet();
+
+  var hc = libro.getSheetByName(H_CONFIRMACIONES);
+  if (!hc) {
+    // Si la planilla es nueva, reutiliza la primera pestaña vacía.
+    var primera = libro.getSheets()[0];
+    hc = (primera && primera.getLastRow() <= 1 && libro.getSheets().length === 1)
+      ? primera.setName(H_CONFIRMACIONES) : libro.insertSheet(H_CONFIRMACIONES);
+  }
+  if (hc.getLastRow() <= 1) titulos_(hc, COL_CONF, "#fbe9ed");
+
+  var hi = libro.getSheetByName(H_INVITADOS);
+  if (!hi) {
+    hi = libro.insertSheet(H_INVITADOS, 0);
+    titulos_(hi, COL_INV, "#f3d6dc");
+    hi.getRange("C:C").setNumberFormat("0");
+    hi.getRange("E2:E").setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInList([ESTADO_PENDIENTE, ESTADO_VIENE, ESTADO_NO], true).build());
+    hi.setColumnWidth(2, 220);
+  }
+
+  if (!libro.getSheetByName(H_RESUMEN)) {
+    var r = libro.insertSheet(H_RESUMEN, 1);
+    r.getRange("A1:B1").setValues([["Resumen", ""]]).setFontWeight("bold").setFontSize(14);
+    r.getRange("A2:A8").setValues([["Personas que vienen"], ["Invitaciones que confirmaron que vienen"], ["Invitaciones que no vienen"],
+      ["Invitaciones pendientes"], ["Lugares reservados (total)"], ["Total de invitaciones"], ["Respuestas por link general (sin código)"]]);
+    r.getRange("B2:B8").setFormulas([
+      ['=SUMIF(Invitados!E:E,"Viene",Invitados!F:F)'],
+      ['=COUNTIF(Invitados!E:E,"Viene")'],
+      ['=COUNTIF(Invitados!E:E,"No viene")'],
+      ['=COUNTIF(Invitados!E:E,"Pendiente")'],
+      ['=SUM(Invitados!C2:C)'],
+      ['=COUNTA(Invitados!B2:B)'],
+      ['=COUNTIF(Confirmaciones!B2:B,"")-COUNTBLANK(Confirmaciones!A2:A)']
+    ]);
+    r.getRange("A2:A8").setFontWeight("bold");
+    r.getRange("B2").setFontSize(18).setFontColor("#7b1e2e").setFontWeight("bold");
+    r.setColumnWidth(1, 330);
+  }
+
+  if (!libro.getSheetByName(H_AJUSTES)) {
+    var a = libro.insertSheet(H_AJUSTES);
+    a.getRange("A1:B1").setValues([["Ajuste", "Valor"]]).setFontWeight("bold");
+    a.getRange("A2:B2").setValues([["Clave del panel de los novios", "ESCRIBÍ-TU-CLAVE-ACÁ"]]);
+    a.getRange("A4").setValue("Cambiá la celda B2 por una clave que solo sepan ustedes. Se usa para entrar al panel (admin.html).");
+    a.setColumnWidth(1, 260); a.setColumnWidth(2, 260);
+  }
+}
+
+function titulos_(h, cols, color) {
+  h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight("bold").setBackground(color);
+  h.setFrozenRows(1);
+}
+
+function leerInvitados_() {
+  var h = hoja_(H_INVITADOS), n = h.getLastRow() - 1;
+  if (n <= 0) return [];
+  return h.getRange(2, 1, n, COL_INV.length).getValues().map(function (r, i) {
+    return { fila: i + 2, codigo: String(r[0]).trim().toUpperCase(), nombre: String(r[1]).trim(),
+             lugares: entero_(r[2], 1, 30, 1), telefono: String(r[3]).trim(),
+             estado: r[4] === ESTADO_VIENE || r[4] === ESTADO_NO ? r[4] : ESTADO_PENDIENTE,
+             personas: Number(r[5]) || 0, fecha: r[6], notas: String(r[7] || "") };
+  }).filter(function (i) { return i.nombre; });
+}
+
+function buscarInvitado_(codigo) {
+  codigo = String(codigo || "").trim().toUpperCase();
+  if (!codigo) return null;
+  var lista = leerInvitados_();
+  for (var i = 0; i < lista.length; i++) if (lista[i].codigo === codigo) return lista[i];
+  return null;
+}
+
+/** Si escribiste nombres a mano en "Invitados", les asigna código y estado. */
+function completarCodigos_() {
+  var h = hoja_(H_INVITADOS);
+  leerInvitados_().forEach(function (i) {
+    var fila = h.getRange(i.fila, 1, 1, 5).getValues()[0];
+    if (!String(fila[0]).trim()) h.getRange(i.fila, 1).setValue(nuevoCodigo_());
+    if (!String(fila[2]).trim()) h.getRange(i.fila, 3).setValue(1);
+    if (!String(fila[4]).trim()) h.getRange(i.fila, 5).setValue(ESTADO_PENDIENTE);
+  });
+}
+
+function nuevoCodigo_() {
+  var letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", usados = {};
+  leerInvitados_().forEach(function (i) { usados[i.codigo] = true; });
+  var c;
+  do {
+    c = "";
+    for (var i = 0; i < 6; i++) c += letras.charAt(Math.floor(Math.random() * letras.length));
+  } while (usados[c]);
+  return c;
+}
+
+/* ======================= UTILIDADES ======================= */
+
+function limpiar_(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max || 500); }
+function entero_(v, min, max, def) { var n = parseInt(v, 10); if (isNaN(n)) n = def; return Math.max(min, Math.min(max, n)); }
+/** Evita que un texto escrito por un invitado se interprete como fórmula. */
+function seguro_(v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; }
+function fechaTexto_(f) {
+  return f instanceof Date ? Utilities.formatDate(f, Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm") : String(f || "");
+}
+
+/** Para probar desde el editor de Apps Script: ejecutá esta función (▶) y mirá la planilla. */
+function probar() {
+  prepararPlanilla_();
+  Logger.log(JSON.stringify(accionAdminDatos_().totales));
+}

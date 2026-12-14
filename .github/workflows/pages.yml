@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Marcar versión (evita que el celular muestre la versión vieja)
-        run: sed -i "s/__VERSION__/${GITHUB_SHA::8}/g" index.html crear-links.html
+        run: sed -i "s/__VERSION__/${GITHUB_SHA::8}/g" index.html admin.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

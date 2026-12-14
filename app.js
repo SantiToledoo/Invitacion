@@ -34,25 +34,29 @@
   var lugaresParam = parseInt(params.get("lugares") || params.get("l"), 10);
   var conf = B.confirmacion || {};
   var maxLugares = lugaresParam > 0 ? Math.min(lugaresParam, 30) : (conf.lugaresPorDefecto || 2);
-  var claveRsvp = "rsvp:" + (invitado || "general");
+  var codigo = (params.get("c") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12);
+  var claveRsvp = "rsvp:" + (codigo || invitado || "general");
+
+  /* Llamada al backend (Google Apps Script). Usa text/plain para evitar bloqueos del navegador. */
+  function api(datos) {
+    return fetch(conf.urlPlanilla, {
+      method: "POST", redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(datos)
+    }).then(function (r) { return r.json(); });
+  }
 
   /* ---------- Textos básicos ---------- */
   var nombres = (B.novio1 || "") + " & " + (B.novio2 || "");
   document.title = "¡Nos casamos! " + nombres;
   $("sello").textContent = B.iniciales || "♥";
   $("sobre-nombres").textContent = nombres;
-  if (invitado) $("sobre-para").textContent = "Querido/a " + invitado + ", tenés una invitación especial";
   $("titulo-nombres").innerHTML = esc(B.novio1) + "<br>&amp;<br>" + esc(B.novio2);
   $("fecha-texto").textContent = B.fechaTexto || "";
   $("pie-nombres").textContent = nombres;
   $("pie-fecha").textContent = B.fechaTexto || "";
   $("frase").textContent = B.frase || "";
   if (B.fotoPortada) $("portada-foto").style.backgroundImage = "url('" + encodeURI(B.fotoPortada) + "')";
-  if (invitado) {
-    var s = $("saludo-invitado");
-    s.textContent = "✨ Invitación para: " + invitado;
-    s.classList.remove("oculto");
-  }
 
   /* ---------- Sobre de bienvenida ---------- */
   var sobre = $("sobre");
@@ -281,11 +285,25 @@
      ===================================================================== */
   var form = $("form-rsvp"), cantidad = 1;
   if (conf.fechaLimite) $("texto-limite").innerHTML = "Por favor, confirmá antes del <b>" + esc(conf.fechaLimite) + "</b>";
-  if (invitado) {
-    $("f-nombre").value = invitado;
+  /* Muestra el nombre y los lugares del invitado (del link o de la planilla). */
+  function aplicarInvitado(nombre, lugares) {
+    invitado = nombre;
+    if (lugares > 0) maxLugares = Math.min(lugares, 30);
+    $("sobre-para").textContent = "Querido/a " + nombre + ", tenés una invitación especial";
+    var s = $("saludo-invitado");
+    s.textContent = "✨ Invitación para: " + nombre;
+    s.classList.remove("oculto");
+    if (!$("f-nombre").value) $("f-nombre").value = nombre;
     var li = $("lugares-info");
     li.innerHTML = "🎟️ Reservamos <b>" + maxLugares + (maxLugares === 1 ? " lugar" : " lugares") + "</b> para vos";
     li.classList.remove("oculto");
+    cantidad = maxLugares; pintarCantidad();
+  if (invitado) aplicarInvitado(invitado, maxLugares);
+  if (codigo && conf.urlPlanilla) {
+    api({ accion: "invitacion", codigo: codigo }).then(function (r) {
+      if (r.ok) aplicarInvitado(r.nombre, r.lugares);
+    }).catch(function () {});
+  }
   }
   if (!conf.preguntarComida) $("bloque-comida").classList.add("oculto");
   if (!conf.preguntarCancion) $("bloque-cancion").classList.add("oculto");
@@ -299,6 +317,12 @@
   $("menos").onclick = function () { if (cantidad > 1) { cantidad--; pintarCantidad(); } };
   $("mas").onclick = function () { if (cantidad < maxLugares) { cantidad++; pintarCantidad(); } };
   cantidad = maxLugares; pintarCantidad();
+  if (invitado) aplicarInvitado(invitado, maxLugares);
+  if (codigo && conf.urlPlanilla) {
+    api({ accion: "invitacion", codigo: codigo }).then(function (r) {
+      if (r.ok) aplicarInvitado(r.nombre, r.lugares);
+    }).catch(function () {});
+  }
 
   form.addEventListener("change", function (e) {
     if (e.target.name === "asiste") $("bloque-asiste").classList.toggle("oculto", e.target.value !== "Sí");
@@ -349,6 +373,7 @@
     var si = asiste === "Sí";
     var d = {
       fecha: new Date().toLocaleString("es-AR"),
+      codigo: codigo,
       invitacion: invitado || "(link general)",
       lugaresReservados: maxLugares,
       nombre: nombre,
@@ -370,13 +395,18 @@
 
     if (conf.urlPlanilla) {
       btn.disabled = true; btn.textContent = "⏳ Enviando...";
-      fetch(conf.urlPlanilla, { method: "POST", mode: "no-cors", body: new URLSearchParams(d) })
-        .then(function () { aviso("✅ ¡Confirmación enviada!"); terminar(); })
+      var listo = function () { btn.disabled = false; btn.textContent = "✅ Enviar confirmación"; };
+      api(Object.assign({ accion: "confirmar" }, d))
+        .then(function (r) {
+          listo();
+          if (r.ok) { d.personas = r.personas; aviso("✅ ¡Confirmación enviada!"); terminar(); }
+          else { err.textContent = "⚠️ " + (r.error || "No se pudo enviar. Probá de nuevo."); err.classList.remove("oculto"); }
+        })
         .catch(function () {
+          listo();
           aviso("Sin conexión: te abrimos WhatsApp para enviarla");
           enviarPorWhatsapp(d); terminar();
-        })
-        .then(function () { btn.disabled = false; btn.textContent = "✅ Enviar confirmación"; });
+        });
     } else {
       enviarPorWhatsapp(d); terminar();
     }

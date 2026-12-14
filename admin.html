@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel de los novios</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Great+Vibes&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=__VERSION__">
+  <style>
+    body { padding: 0; font-size: 17px; }
+    .panel { max-width: 760px; margin: 0 auto; padding: 24px 14px 60px; }
+    .panel h2 { text-align: center; margin-bottom: 6px; }
+    .sub { text-align: center; color: var(--texto-suave); margin: 0 0 20px; }
+    .caja { background: var(--blanco); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); margin-bottom: 18px; }
+    input[type=number], input[type=password], input[type=search], input[type=tel] {
+      width: 100%; font: inherit; font-size: 1.05rem; padding: 13px 15px; border: 2px solid #d9d4d6; border-radius: 14px; background: #fff;
+    }
+    .totales { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media (min-width: 640px) { .totales { grid-template-columns: repeat(4, 1fr); } }
+    .total { background: var(--blanco); border-radius: 16px; padding: 14px 10px; text-align: center; box-shadow: var(--sombra); }
+    .total b { display: block; font-size: 2rem; line-height: 1.1; color: var(--acento); }
+    .total span { font-size: .85rem; color: var(--texto-suave); }
+    .total.grande { grid-column: 1 / -1; background: var(--acento); }
+    .total.grande b, .total.grande span { color: #fff; }
+    .pestanas { display: flex; gap: 6px; margin-bottom: 14px; }
+    .pestanas button { flex: 1; border: 0; border-radius: 999px; padding: 12px 6px; font: 700 .95rem "Nunito Sans", sans-serif; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
+    .pestanas button.activa { background: var(--texto); color: #fff; }
+    .filtros { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+    .filtros button { border: 2px solid #d9d4d6; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 .9rem "Nunito Sans", sans-serif; cursor: pointer; }
+    .filtros button.activa { border-color: var(--acento); background: #fbe9ed; color: var(--acento); }
+    .inv { background: var(--blanco); border-radius: 14px; padding: 14px 16px; box-shadow: var(--sombra); margin-bottom: 10px; }
+    .inv-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .inv-nombre { font-weight: 700; font-size: 1.1rem; }
+    .inv-det { color: var(--texto-suave); font-size: .92rem; }
+    .estado { border-radius: 999px; padding: 3px 12px; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+    .estado.Viene { background: #e3f3e6; color: #1e6b31; }
+    .estado.No { background: #eeeaeb; color: #4d494b; }
+    .estado.Pendiente { background: #fdf0d8; color: #8a5a00; }
+    .acciones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .mini { padding: 8px 12px; min-height: 40px; font-size: .9rem; box-shadow: none; }
+    .resp { border-left: 4px solid var(--rosa, #e8a6b4); }
+    .resp p { margin: 4px 0; font-size: .95rem; }
+    .vacio { text-align: center; color: var(--texto-suave); padding: 24px 0; }
+    .barra { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
+    .cargando { text-align: center; padding: 30px; font-size: 1.1rem; }
+    .nuevo-link { word-break: break-all; background: var(--fondo-suave); border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Panel de los novios</h2>
+    <p class="sub" id="sub"></p>
+
+    <!-- Sin backend -->
+    <div id="v-sin" class="caja oculto">
+      <h3>Falta conectar la planilla</h3>
+      <p>Para usar el panel, pegá la URL de tu Apps Script (la que termina en <b>/exec</b>) en <code>config.js</code> → <code>confirmacion.urlPlanilla</code>. Los pasos están en el README.</p>
+    </div>
+
+    <!-- Login -->
+    <form id="v-login" class="caja formulario oculto">
+      <label for="clave">Clave del panel</label>
+      <input id="clave" type="password" autocomplete="current-password" placeholder="La que escribiste en la planilla, pestaña Ajustes">
+      <p class="error oculto" id="err-login"></p>
+      <button class="boton boton-grande boton-ancho" style="margin-top:18px">🔓 Entrar</button>
+    </form>
+
+    <!-- Panel -->
+    <div id="v-panel" class="oculto">
+      <div class="totales" id="totales"></div>
+      <div class="barra">
+        <button class="boton secundario mini" id="btn-actualizar">🔄 Actualizar</button>
+        <a class="boton secundario mini" id="btn-planilla" target="_blank" rel="noopener">📊 Abrir planilla</a>
+        <a class="boton secundario mini" href="./" target="_blank">👀 Ver invitación</a>
+        <button class="boton secundario mini" id="btn-salir">🚪 Salir</button>
+      </div>
+
+      <div class="pestanas">
+        <button data-p="invitados" class="activa">👥 Invitados</button>
+        <button data-p="respuestas">💌 Respuestas</button>
+        <button data-p="agregar">➕ Agregar</button>
+      </div>
+
+      <section id="p-invitados">
+        <input type="search" id="buscar" placeholder="🔎 Buscar invitado...">
+        <div class="filtros" id="filtros">
+          <button data-f="" class="activa">Todos</button>
+          <button data-f="Pendiente">⏳ Pendientes</button>
+          <button data-f="Viene">✅ Vienen</button>
+          <button data-f="No viene">❌ No vienen</button>
+        </div>
+        <div id="lista-inv"></div>
+      </section>
+
+      <section id="p-respuestas" class="oculto"><div id="lista-resp"></div></section>
+
+      <section id="p-agregar" class="oculto">
+        <form id="f-nuevo" class="caja formulario">
+          <label for="n-nombre">Nombre del invitado o familia</label>
+          <input id="n-nombre" type="text" placeholder="Ej: Familia García" required>
+          <label for="n-lugares">¿Cuántos lugares le reservás?</label>
+          <input id="n-lugares" type="number" min="1" max="30" value="2">
+          <label for="n-tel">WhatsApp <small>(opcional, con código de país: 549...)</small></label>
+          <input id="n-tel" type="tel" inputmode="tel" placeholder="Ej: 5491123456789">
+          <button class="boton boton-grande boton-ancho" style="margin-top:20px" id="btn-crear">✨ Crear invitación</button>
+        </form>
+        <div id="nuevo-res"></div>
+        <p class="sub">También podés escribir nombres directamente en la pestaña <b>Invitados</b> de la planilla: al tocar 🔄 Actualizar se les asigna un código solo.</p>
+      </section>
+    </div>
+
+    <p class="cargando oculto" id="cargando">⏳ Cargando...</p>
+  </div>
+  <div id="aviso" class="aviso" role="status"></div>
+
+  <script src="config.js?v=__VERSION__"></script>
+  <script>
+  (function () {
+    "use strict";
+    var B = window.BODA || {}, conf = B.confirmacion || {};
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+    var base = location.href.replace(/[^\/]*([?#].*)?$/, "");
+    var datos = null, filtro = "", clave = "";
+    try { clave = sessionStorage.getItem("clavePanel") || ""; } catch (e) {}
+
+    $("sub").textContent = (B.novio1 || "") + " & " + (B.novio2 || "") + " · " + (B.fechaTexto || "");
+
+    function ver(id) { ["v-sin", "v-login", "v-panel"].forEach(function (v) { $(v).classList.toggle("oculto", v !== id); }); }
+    function cargando(si) { $("cargando").classList.toggle("oculto", !si); }
+    function aviso(t) { var a = $("aviso"); a.textContent = t; a.classList.add("visible"); setTimeout(function () { a.classList.remove("visible"); }, 2400); }
+    function api(d) {
+      d.clave = clave;
+      return fetch(conf.urlPlanilla, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(d) })
+        .then(function (r) { return r.json(); });
+    }
+    function linkDe(c) { return base + "?c=" + encodeURIComponent(c); }
+    function mensajeDe(i) {
+      return "¡Hola " + i.nombre + "! 💌\n" + (B.novio1 || "") + " y " + (B.novio2 || "") +
+        " nos casamos y queremos que estés ahí. Tocá este link para ver la invitación y confirmar tu asistencia:\n\n" + linkDe(i.codigo);
+    }
+    function waDe(i) { return "https://wa.me/" + String(i.telefono || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(mensajeDe(i)); }
+    function copiar(t) {
+      var ok = function () { aviso("✅ Copiado"); };
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(ok, ok);
+      var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {} ta.remove(); ok();
+    }
+
+    function cargar() {
+      cargando(true);
+      return api({ accion: "admin_datos" }).then(function (r) {
+        cargando(false);
+        if (!r.ok) {
+          try { sessionStorage.removeItem("clavePanel"); } catch (e) {}
+          ver("v-login");
+          if (clave) { $("err-login").textContent = r.mensaje || r.error; $("err-login").classList.remove("oculto"); }
+          return;
+        }
+        try { sessionStorage.setItem("clavePanel", clave); } catch (e) {}
+        datos = r; ver("v-panel"); pintar();
+      }).catch(function () {
+        cargando(false); ver("v-login");
+        $("err-login").textContent = "No me pude conectar con la planilla. Revisá la URL en config.js y tu conexión.";
+        $("err-login").classList.remove("oculto");
+      });
+    }
+
+    function pintar() {
+      var t = datos.totales;
+      $("totales").innerHTML =
+        '<div class="total grande"><b>' + t.personas + '</b><span>personas confirmadas de ' + t.lugares + ' lugares reservados</span></div>' +
+        '<div class="total"><b>' + t.vienen + '</b><span>✅ invitaciones vienen</span></div>' +
+        '<div class="total"><b>' + t.noVienen + '</b><span>❌ no vienen</span></div>' +
+        '<div class="total"><b>' + t.pendientes + '</b><span>⏳ pendientes</span></div>' +
+        '<div class="total"><b>' + t.invitaciones + '</b><span>📨 invitaciones</span></div>';
+      $("btn-planilla").href = datos.planilla;
+      pintarInvitados(); pintarRespuestas();
+    }
+
+    function pintarInvitados() {
+      var q = $("buscar").value.trim().toLowerCase();
+      var lista = datos.invitados.filter(function (i) {
+        return (!filtro || i.estado === filtro) && (!q || i.nombre.toLowerCase().indexOf(q) >= 0);
+      });
+      $("lista-inv").innerHTML = lista.length ? lista.map(function (i) {
+        var est = i.estado === "No viene" ? "No" : i.estado;
+        return '<div class="inv"><div class="inv-top"><div><div class="inv-nombre">' + esc(i.nombre) + '</div>' +
+          '<div class="inv-det">🎟️ ' + i.lugares + ' lugar(es)' + (i.estado === "Viene" ? ' · vienen <b>' + i.personas + '</b>' : '') +
+          (i.fecha ? ' · ' + esc(i.fecha) : '') + '</div></div>' +
+          '<span class="estado ' + esc(est) + '">' + esc(i.estado) + '</span></div>' +
+          '<div class="acciones">' +
+          '<a class="boton mini" target="_blank" rel="noopener" href="' + esc(waDe(i)) + '">💬 Enviar</a>' +
+          '<button class="boton secundario mini" data-copiar="' + esc(i.codigo) + '">📋 Copiar</button>' +
+          '<button class="boton secundario mini" data-editar="' + esc(i.codigo) + '">✏️</button>' +
+          '<button class="boton secundario mini" data-borrar="' + esc(i.codigo) + '">🗑️</button>' +
+          '</div></div>';
+      }).join("") : '<p class="vacio">' + (datos.invitados.length ? "No hay invitados con ese filtro." : "Todavía no cargaste invitados. Tocá ➕ Agregar.") + '</p>';
+    }
+
+    function pintarRespuestas() {
+      var l = datos.confirmaciones;
+      $("lista-resp").innerHTML = l.length ? l.map(function (c) {
+        var si = c.asiste === "Sí";
+        return '<div class="inv resp"><div class="inv-top"><div class="inv-nombre">' + esc(c.nombre) + '</div>' +
+          '<span class="estado ' + (si ? "Viene" : "No") + '">' + (si ? "✅ Viene (" + esc(c.personas) + ")" : "❌ No viene") + '</span></div>' +
+          '<p class="inv-det">' + esc(c.fecha) + ' · invitación: ' + esc(c.invitacion) + '</p>' +
+          (c.acompanantes ? '<p>👥 ' + esc(c.acompanantes) + '</p>' : '') +
+          (c.comida ? '<p>🍽️ ' + esc(c.comida) + '</p>' : '') +
+          (c.cancion ? '<p>🎶 ' + esc(c.cancion) + '</p>' : '') +
+          (c.mensaje ? '<p>💌 ' + esc(c.mensaje) + '</p>' : '') + '</div>';
+      }).join("") : '<p class="vacio">Todavía no llegó ninguna respuesta.</p>';
+    }
+
+    function buscarInv(c) { return datos.invitados.filter(function (i) { return i.codigo === c; })[0]; }
+
+    /* ---- Eventos ---- */
+    $("v-login").onsubmit = function (e) {
+      e.preventDefault(); clave = $("clave").value.trim();
+      $("err-login").classList.add("oculto");
+      if (clave) cargar();
+    };
+    $("btn-actualizar").onclick = function () { cargar().then(function () { aviso("🔄 Actualizado"); }); };
+    $("btn-salir").onclick = function () { clave = ""; try { sessionStorage.removeItem("clavePanel"); } catch (e) {} $("clave").value = ""; ver("v-login"); };
+    $("buscar").oninput = pintarInvitados;
+    $("filtros").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      filtro = b.dataset.f;
+      [].forEach.call(this.children, function (x) { x.classList.toggle("activa", x === b); });
+      pintarInvitados();
+    };
+    document.querySelector(".pestanas").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      [].forEach.call(this.children, function (x) { x.classList.toggle("activa", x === b); });
+      ["invitados", "respuestas", "agregar"].forEach(function (p) { $("p-" + p).classList.toggle("oculto", p !== b.dataset.p); });
+    };
+    $("lista-inv").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.copiar) copiar(mensajeDe(buscarInv(b.dataset.copiar)));
+      if (b.dataset.editar) {
+        var i = buscarInv(b.dataset.editar);
+        var n = prompt("Nombre:", i.nombre); if (n === null) return;
+        var l = prompt("Lugares reservados:", i.lugares); if (l === null) return;
+        var t = prompt("WhatsApp (opcional):", i.telefono || ""); if (t === null) return;
+        cargando(true);
+        api({ accion: "admin_editar", codigo: i.codigo, nombre: n, lugares: l, telefono: t }).then(function (r) {
+          if (!r.ok) { cargando(false); return alert(r.mensaje || r.error); }
+          aviso("✅ Guardado"); cargar();
+        });
+      }
+      if (b.dataset.borrar) {
+        var j = buscarInv(b.dataset.borrar);
+        if (!confirm("¿Borrar a " + j.nombre + " de la lista? Su link va a dejar de funcionar.")) return;
+        cargando(true);
+        api({ accion: "admin_borrar", codigo: j.codigo }).then(function (r) {
+          if (!r.ok) { cargando(false); return alert(r.mensaje || r.error); }
+          aviso("🗑️ Borrado"); cargar();
+        });
+      }
+    };
+    $("f-nuevo").onsubmit = function (e) {
+      e.preventDefault();
+      var nuevo = { nombre: $("n-nombre").value.trim(), lugares: $("n-lugares").value, telefono: $("n-tel").value.trim() };
+      if (!nuevo.nombre) return;
+      var btn = $("btn-crear"); btn.disabled = true; btn.textContent = "⏳ Creando...";
+      api(Object.assign({ accion: "admin_crear" }, nuevo)).then(function (r) {
+        btn.disabled = false; btn.textContent = "✨ Crear invitación";
+        if (!r.ok) return alert(r.mensaje || r.error);
+        nuevo.codigo = r.codigo;
+        $("nuevo-res").innerHTML = '<div class="caja"><b>✅ Invitación creada para ' + esc(nuevo.nombre) + '</b>' +
+          '<div class="nuevo-link">' + esc(linkDe(r.codigo)) + '</div><div class="acciones">' +
+          '<a class="boton" target="_blank" rel="noopener" href="' + esc(waDe(nuevo)) + '">💬 Enviar por WhatsApp</a>' +
+          '<button class="boton secundario" id="cp-nuevo">📋 Copiar mensaje</button></div></div>';
+        $("cp-nuevo").onclick = function () { copiar(mensajeDe(nuevo)); };
+        $("n-nombre").value = ""; $("n-tel").value = "";
+        cargar();
+      }).catch(function () { btn.disabled = false; btn.textContent = "✨ Crear invitación"; alert("No se pudo conectar. Probá de nuevo."); });
+    };
+
+    /* ---- Inicio ---- */
+    if (!conf.urlPlanilla) ver("v-sin");
+    else if (clave) cargar();
+    else ver("v-login");
+  })();
+  </script>
+</body>
+</html>
