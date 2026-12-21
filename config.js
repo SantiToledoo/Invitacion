@@ -87,7 +87,7 @@ window.BODA = {
     fechaLimite: "5 de enero de 2027",
     // Pegá acá la dirección de tu Google Apps Script (ver README, paso "Planilla de confirmaciones").
     // Si lo dejás vacío, las confirmaciones se envían por WhatsApp.
-    urlPlanilla: "",
+    urlPlanilla: "https://script.google.com/macros/s/AKfycbzMumATRBx1QuNbGK6KF2Gh6lG-7oPp_2sZ8bhDYV-JTfHWH2gZH7xFS2QNKzXOiaI8sg/exec",
     // WhatsApp que recibe las confirmaciones: código de país + área sin 0 + número sin 15. Ej: 5491123456789
     whatsapp: "5491158958374",
     // Máximo de lugares si el link NO trae una cantidad personalizada
