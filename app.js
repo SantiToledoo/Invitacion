@@ -56,7 +56,12 @@
   $("pie-nombres").textContent = nombres;
   $("pie-fecha").textContent = B.fechaTexto || "";
   $("frase").textContent = B.frase || "";
-  if (B.fotoPortada) $("portada-foto").style.backgroundImage = "url('" + encodeURI(B.fotoPortada) + "')";
+  if (B.fotoPortada || B.fotoPortadaCelular) {
+    var pf = $("portada-foto"), fpc = B.fotoPortada || B.fotoPortadaCelular;
+    pf.style.setProperty("--foto-pc", "url('" + encodeURI(fpc) + "')");
+    pf.style.setProperty("--foto-cel", "url('" + encodeURI(B.fotoPortadaCelular || fpc) + "')");
+    $("inicio").classList.add("con-foto");
+  }
 
   /* ---------- Sobre de bienvenida ---------- */
   var sobre = $("sobre");
@@ -168,7 +173,9 @@
   var fotos = B.galeria || [], actual = 0;
   if (fotos.length) {
     $("grilla-fotos").innerHTML = fotos.map(function (f, i) {
-      return '<button class="aparecer" data-i="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img loading="lazy" src="' + esc(f) + '" alt="Foto ' + (i + 1) + '"></button>';
+      var mini = f.replace(/([^\/]+)$/, "mini/$1");   // copia chica para la grilla (si no existe, usa la grande)
+      return '<button data-i="' + i + '" aria-label="Ver foto ' + (i + 1) + '"><img loading="lazy" src="' + esc(mini) +
+        '" data-grande="' + esc(f) + '" onerror="if(this.src.indexOf(this.dataset.grande)<0)this.src=this.dataset.grande" alt="Foto ' + (i + 1) + '"></button>';
     }).join("");
     $("grilla-fotos").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (b) abrirVisor(+b.dataset.i);

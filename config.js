@@ -21,7 +21,8 @@ window.BODA = {
   hashtag: "#SantiYSol2027",
 
   /* ---------- 2. FOTO DE PORTADA Y MÚSICA ---------- */
-  fotoPortada: "",                            // Ej: "fotos/portada.jpg"  (vacío = fondo bordó)
+  fotoPortada: "fotos/portada.jpg",           // Foto de fondo en PC (horizontal). Vacío = fondo bordó
+  fotoPortadaCelular: "fotos/portada-celular.jpg", // Foto de fondo en celular (vertical). Vacío = usa la de PC
   musica: "",                                 // Ej: "musica/cancion.mp3"  (vacío = sin música)
 
   /* ---------- 3. NUESTRA HISTORIA (opcional) ---------- */
@@ -64,10 +65,14 @@ window.BODA = {
     coloresNo: ["#ffffff", "#e8a6b4", "#9a9597", "#7b1e2e"]   // se muestran tachados (dejá [] si no querés)
   },
 
-  /* ---------- 7. GALERÍA DE FOTOS ---------- */
-  // Subí tus fotos a la carpeta /fotos y escribí acá sus nombres.
+  /* ---------- 7. NUESTRO BOOK (galería de fotos) ---------- */
+  // Las fotos están en /fotos/book (y una copia chica en /fotos/book/mini para que cargue rápido).
+  // Para sacar una foto, borrá su línea. Para cambiar el orden, mové las líneas.
   galeria: [
-    // "fotos/foto1.jpg", "fotos/foto2.jpg"
+    "fotos/book/01.jpg", "fotos/book/02.jpg", "fotos/book/03.jpg",
+    "fotos/book/04.jpg", "fotos/book/05.jpg", "fotos/book/06.jpg",
+    "fotos/book/07.jpg", "fotos/book/08.jpg", "fotos/book/09.jpg",
+    "fotos/book/10.jpg", "fotos/book/11.jpg", "fotos/book/12.jpg"
   ],
 
   /* ---------- 8. VIDEOS ---------- */

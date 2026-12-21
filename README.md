@@ -32,13 +32,12 @@ Las secciones que dejes vacías en la configuración **desaparecen solas**.
 
 Todo se cambia en **`config.js`**. Abrilo (en GitHub: tocá el archivo y luego el lápiz ✏️), cambiá los textos entre comillas y guardá con **“Commit changes”**.
 
-### Cargar fotos
-1. Entrá a la carpeta **`fotos`** en GitHub → **Add file → Upload files** → arrastrá tus fotos → **Commit changes**.
-2. En `config.js`, escribí los nombres en `galeria`, `fotoPortada` o `historia`. Ejemplo:
-   ```js
-   galeria: ["fotos/playa.jpg", "fotos/compromiso.jpg"],
-   ```
-> 💡 Usá fotos de menos de **1 MB** cada una (podés achicarlas gratis en squoosh.app) para que la invitación cargue rápido en cualquier celular. Ojo con mayúsculas: `Foto.JPG` no es lo mismo que `foto.jpg`.
+### Fotos (portada y "Nuestro book")
+- **Portada:** `fotoPortada` (foto horizontal, se usa en PC) y `fotoPortadaCelular` (foto vertical, se usa en el celular). En PC el texto va a la izquierda, así que conviene una foto con la pareja a la derecha o al centro.
+- **Nuestro book:** las fotos están en `fotos/book/` (01.jpg, 02.jpg…) y una copia chica de cada una en `fotos/book/mini/` para que la grilla cargue rápido. En `config.js` → `galeria` está la lista: para sacar una foto borrá su línea; para cambiar el orden mové las líneas.
+- Para agregar una foto nueva: subila a `fotos/book/` en GitHub (**Add file → Upload files**, máximo 25 MB por archivo) y agregá su nombre en `galeria`. Si no tiene copia chica en `mini/`, se usa la grande.
+
+> 💡 Ideal: fotos de menos de **1 MB** (podés achicarlas gratis en squoosh.app). Ojo con mayúsculas: `Foto.JPG` no es lo mismo que `foto.jpg`.
 
 ### Cargar videos
 - **Recomendado:** subilo a YouTube (puede ser “No listado”) y pegá el link:
