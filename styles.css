@@ -228,11 +228,11 @@ small { color: var(--texto-suave); font-weight: 400; }
 .formulario > label:first-child { margin-top: 0; }
 fieldset { border: 0; padding: 0; margin: 22px 0 0; }
 fieldset legend { margin-top: 0 !important; padding: 0; }
-input[type=text], input[type=tel], input[type=number], input[type=password], input[type=search], input[type=url], textarea {
+input[type=text], input[type=tel], input[type=number], input[type=password], input[type=search], input[type=url], textarea, select {
   width: 100%; font: inherit; font-size: 1.1rem; padding: 14px 16px;
   border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--texto);
 }
-input:focus, textarea:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 4px rgba(123,30,46,.18); }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 4px rgba(123,30,46,.18); }
 textarea { resize: vertical; }
 .opciones-grandes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .opcion { margin: 0 !important; }
@@ -256,6 +256,29 @@ textarea { resize: vertical; }
 .chip { margin: 0 !important; font-weight: 400 !important; }
 .chip span { display: inline-block; padding: 10px 16px; border: 2px solid var(--borde); border-radius: 999px; cursor: pointer; background: #fff; font-size: 1rem; }
 .chip input:checked + span { border-color: var(--acento); background: var(--rosa-claro); font-weight: 700; }
+/* Confirmación: una tarjeta por persona */
+select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 44px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%237b1e2e' stroke-width='2.2'/%3E%3C/svg%3E") no-repeat right 16px center; }
+.ayuda-form { color: var(--texto-suave); margin: 0 0 16px; text-align: center; }
+@media (max-width: 559px) { #form-rsvp { padding: 22px 12px; } }
+.persona { position: relative; background: #faf8f8; border: 2px solid var(--borde); border-left: 6px solid var(--borde); border-radius: 16px; padding: 18px 16px 20px; margin: 0 0 16px; transition: border-color .2s; }
+.persona.viene { border-left-color: var(--acento); }
+.persona.no-viene { border-left-color: #9a9597; }
+.persona.falta { border-color: #b3261e; box-shadow: 0 0 0 4px rgba(179,38,30,.15); }
+.persona legend { float: left; width: 100%; font-family: "Cormorant Garamond", serif; font-size: 1.45rem !important; color: var(--acento-oscuro); margin: 0 0 4px !important; }
+.persona legend + * { clear: both; }
+.persona label { margin-top: 12px !important; font-size: 1rem !important; }
+.persona .pregunta { font-weight: 700; margin: 18px 0 8px; }
+.persona .opcion span { padding: 12px 8px; min-height: 52px; font-size: 1rem; }
+.fila-2 { display: grid; gap: 0 12px; }
+@media (min-width: 560px) { .fila-2 { grid-template-columns: 1fr 1fr; } }
+.quitar-persona { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; color: var(--texto-suave); font-size: 1rem; cursor: pointer; }
+.acciones-personas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; margin-bottom: 6px; }
+.boton-texto { background: none; border: 0; color: var(--texto-suave); text-decoration: underline; font: inherit; font-size: .98rem; cursor: pointer; padding: 10px 4px; }
+.resumen-rsvp { text-align: center; font-size: 1.1rem; background: var(--rosa-claro); border-radius: 12px; padding: 12px 14px; margin: 22px 0 0; }
+.lista-confirmados { list-style: none; padding: 0; margin: 0 auto 16px; max-width: 420px; text-align: left; }
+.lista-confirmados li { padding: 8px 12px; border-bottom: 1px solid var(--borde); }
+.lista-confirmados li:last-child { border-bottom: 0; }
 .error { color: #b3261e; font-weight: 700; background: #fde8e6; padding: 12px 16px; border-radius: 12px; }
 .formulario .boton-ancho { margin-top: 26px; }
 .lugares-info { font-size: 1.2rem; background: var(--blanco); display: inline-block; padding: 10px 22px; border-radius: 999px; box-shadow: var(--sombra); }

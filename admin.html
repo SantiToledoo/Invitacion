@@ -26,6 +26,11 @@
     .total b { display: block; font-size: 2rem; line-height: 1.1; color: var(--acento); }
     .total span { font-size: .85rem; color: var(--texto-suave); }
     .total.grande { grid-column: 1 / -1; background: var(--acento); }
+    .menus { background: var(--blanco); border-radius: 14px; padding: 12px 16px; box-shadow: var(--sombra); margin: -6px 0 18px; text-align: center; }
+    .resp ul { list-style: none; padding: 0; margin: 8px 0; }
+    .resp.vieja { opacity: .6; border-left-color: #cfcacc; }
+    .nota-vieja { margin: 0 0 8px; font-size: .9rem; font-weight: 700; color: var(--texto-suave); }
+    .resp li { padding: 4px 0; }
     .total.grande b, .total.grande span { color: #fff; }
     .pestanas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 16px; }
     @media (min-width: 640px) { .pestanas { grid-template-columns: repeat(4, 1fr); } }
@@ -81,6 +86,7 @@
     <!-- Panel -->
     <div id="v-panel" class="oculto">
       <div class="totales" id="totales"></div>
+      <p class="menus oculto" id="menus"></p>
       <div class="barra">
         <button class="boton secundario mini" id="btn-actualizar">🔄 Actualizar</button>
         <a class="boton secundario mini" id="btn-planilla" target="_blank" rel="noopener">📊 Abrir planilla</a>
@@ -201,11 +207,15 @@
     function pintar() {
       var t = datos.totales;
       $("totales").innerHTML =
-        '<div class="total grande"><b>' + t.personas + '</b><span>personas confirmadas de ' + t.lugares + ' lugares reservados</span></div>' +
+        '<div class="total grande"><b>' + t.personas + '</b><span>personas confirmadas de ' + t.lugares + ' lugares reservados' +
+          (t.personas ? '<br>👤 ' + (t.adultos || 0) + ' adultos · 🧒 ' + (t.ninos || 0) + ' niños' : '') + '</span></div>' +
         '<div class="total"><b>' + t.vienen + '</b><span>✅ invitaciones vienen</span></div>' +
         '<div class="total"><b>' + t.noVienen + '</b><span>❌ no vienen</span></div>' +
         '<div class="total"><b>' + t.pendientes + '</b><span>⏳ pendientes</span></div>' +
         '<div class="total"><b>' + t.invitaciones + '</b><span>📨 invitaciones</span></div>';
+      var menus = t.menus || {}, km = Object.keys(menus);
+      $("menus").innerHTML = km.length ? '🍽️ <b>Menús especiales:</b> ' + km.map(function (k) { return esc(k) + ' <b>' + menus[k] + '</b>'; }).join(' · ') : '';
+      $("menus").classList.toggle("oculto", !km.length);
       $("btn-planilla").href = datos.planilla;
       pintarInvitados(); pintarRespuestas(); pintarRegalos();
     }
@@ -218,7 +228,8 @@
       $("lista-inv").innerHTML = lista.length ? lista.map(function (i) {
         var est = i.estado === "No viene" ? "No" : i.estado;
         return '<div class="inv"><div class="inv-top"><div><div class="inv-nombre">' + esc(i.nombre) + '</div>' +
-          '<div class="inv-det">🎟️ ' + i.lugares + ' lugar(es)' + (i.estado === "Viene" ? ' · vienen <b>' + i.personas + '</b>' : '') +
+          '<div class="inv-det">🎟️ ' + i.lugares + ' lugar(es)' + (i.estado === "Viene" ? ' · vienen <b>' + i.personas + '</b>' +
+            (i.ninos ? ' (' + i.adultos + ' adultos, ' + i.ninos + ' niños)' : '') : '') +
           (i.fecha ? ' · ' + esc(i.fecha) : '') + '</div></div>' +
           '<span class="estado ' + esc(est) + '">' + esc(i.estado) + '</span></div>' +
           '<div class="acciones">' +
@@ -231,13 +242,17 @@
     }
 
     function pintarRespuestas() {
-      var l = datos.confirmaciones;
+      var l = datos.confirmaciones, vistos = {};
       $("lista-resp").innerHTML = l.length ? l.map(function (c) {
         var si = c.asiste === "Sí";
-        return '<div class="inv resp"><div class="inv-top"><div class="inv-nombre">' + esc(c.nombre) + '</div>' +
-          '<span class="estado ' + (si ? "Viene" : "No") + '">' + (si ? "✅ Viene (" + esc(c.personas) + ")" : "❌ No viene") + '</span></div>' +
-          '<p class="inv-det">' + esc(c.fecha) + ' · invitación: ' + esc(c.invitacion) + '</p>' +
-          (c.acompanantes ? '<p>👥 ' + esc(c.acompanantes) + '</p>' : '') +
+        var general = !c.codigo;
+        var vieja = !general && vistos[c.codigo]; vistos[c.codigo] = true;   // la lista viene de la más nueva a la más vieja
+        return '<div class="inv resp' + (vieja ? ' vieja' : '') + '">' +
+          (vieja ? '<p class="nota-vieja">🕓 Respuesta anterior: después la cambiaron</p>' : '') + '<div class="inv-top"><div class="inv-nombre">' + esc(general ? c.nombre : c.invitacion) + '</div>' +
+          '<span class="estado ' + (si ? "Viene" : "No") + '">' + (si ? "✅ Vienen " + esc(c.personas) : "❌ No vienen") + '</span></div>' +
+          '<p class="inv-det">' + esc(c.fecha) + (general ? ' · por el link general' : '') +
+            (si && c.ninos ? ' · ' + esc(c.adultos) + ' adultos, ' + esc(c.ninos) + ' niños' : '') + '</p>' +
+          (c.detalle ? '<ul>' + String(c.detalle).split(' · ').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
           (c.comida ? '<p>🍽️ ' + esc(c.comida) + '</p>' : '') +
           (c.cancion ? '<p>🎶 ' + esc(c.cancion) + '</p>' : '') +
           (c.mensaje ? '<p>💌 ' + esc(c.mensaje) + '</p>' : '') + '</div>';

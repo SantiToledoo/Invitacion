@@ -108,49 +108,25 @@
       <div id="ya-confirmado" class="caja-ok oculto"></div>
 
       <form id="form-rsvp" class="formulario" novalidate>
-        <label for="f-nombre">1. Tu nombre y apellido</label>
-        <input id="f-nombre" name="nombre" type="text" autocomplete="name" placeholder="Ej: Ana García" required>
+        <p class="ayuda-form" id="ayuda-form">Completá los datos de cada persona y tocá <b>Enviar confirmación</b> al final.</p>
 
-        <fieldset>
-          <legend>2. ¿Vas a venir?</legend>
-          <div class="opciones-grandes">
-            <label class="opcion"><input type="radio" name="asiste" value="Sí" required><span>🎉 ¡Sí, voy!</span></label>
-            <label class="opcion"><input type="radio" name="asiste" value="No"><span>😢 No puedo ir</span></label>
-          </div>
-        </fieldset>
+        <!-- Una tarjeta por persona (se arman solas según los lugares reservados) -->
+        <div id="integrantes"></div>
 
-        <div id="bloque-asiste" class="oculto">
-          <label>3. ¿Cuántas personas van a venir? <small>(contándote a vos)</small></label>
-          <div class="contador">
-            <button type="button" id="menos" aria-label="Menos">−</button>
-            <output id="cantidad">1</output>
-            <button type="button" id="mas" aria-label="Más">+</button>
-          </div>
-          <p class="ayuda" id="ayuda-lugares"></p>
-
-          <label for="f-acompanantes">Nombres de quienes te acompañan <small>(opcional)</small></label>
-          <textarea id="f-acompanantes" name="acompanantes" rows="2" placeholder="Ej: Juan García, Lucía García"></textarea>
-
-          <fieldset id="bloque-comida">
-            <legend>¿Alguien tiene alguna necesidad de comida?</legend>
-            <div class="chips">
-              <label class="chip"><input type="checkbox" name="comida" value="Vegetariano"><span>🥗 Vegetariano</span></label>
-              <label class="chip"><input type="checkbox" name="comida" value="Vegano"><span>🌱 Vegano</span></label>
-              <label class="chip"><input type="checkbox" name="comida" value="Celíaco (sin TACC)"><span>🌾 Sin TACC</span></label>
-              <label class="chip"><input type="checkbox" name="comida" value="Diabético"><span>🍬 Diabético</span></label>
-            </div>
-            <input type="text" name="comidaOtra" placeholder="Otra (alergias, etc.)">
-          </fieldset>
-
-          <div id="bloque-cancion">
-            <label for="f-cancion">🎶 ¿Qué canción no puede faltar en la fiesta?</label>
-            <input id="f-cancion" name="cancion" type="text" placeholder="Ej: Bailando - Enrique Iglesias">
-          </div>
+        <div class="acciones-personas">
+          <button type="button" class="boton secundario oculto" id="btn-agregar-persona">➕ Agregar otra persona</button>
+          <button type="button" class="boton-texto oculto" id="btn-ninguno">😢 Ninguno de nosotros puede ir</button>
         </div>
 
-        <label for="f-mensaje">Un mensaje para los novios <small>(opcional)</small></label>
+        <div id="bloque-cancion">
+          <label for="f-cancion">🎶 ¿Qué canción no puede faltar?</label>
+          <input id="f-cancion" name="cancion" type="text" placeholder="Ej: Bailando - Enrique Iglesias">
+        </div>
+
+        <label for="f-mensaje">💌 Sumá un mensaje para los novios <small>(opcional)</small></label>
         <textarea id="f-mensaje" name="mensaje" rows="3" placeholder="¡Escribí lo que quieras!"></textarea>
 
+        <p class="resumen-rsvp oculto" id="resumen-rsvp"></p>
         <p class="error oculto" id="error-form"></p>
         <button type="submit" class="boton boton-grande boton-ancho" id="btn-enviar">✅ Enviar confirmación</button>
       </form>

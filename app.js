@@ -288,7 +288,8 @@
   function abrirModalRegalo(g) {
     regaloElegido = g;
     $("modal-regalo-nombre").textContent = g.nombre;
-    $("r-nombre").value = $("f-nombre").value || invitado || "";
+    var p0 = leerPersonas()[0] || {};
+    $("r-nombre").value = (p0.nombre ? (p0.nombre + " " + p0.apellido).trim() : "") || invitado || "";
     $("error-regalo").classList.add("oculto");
     $("modal-regalo").classList.remove("oculto");
     document.body.classList.add("bloqueado");
@@ -387,10 +388,110 @@
   } else ocultarSeccion("contacto");
 
   /* =====================================================================
-     CONFIRMACIÓN DE ASISTENCIA
+     CONFIRMACIÓN DE ASISTENCIA — una tarjeta por cada persona de la invitación
      ===================================================================== */
-  var form = $("form-rsvp"), cantidad = 1;
+  var form = $("form-rsvp");
+  var lugaresFijos = !!codigo || lugaresParam > 0;   // invitación personal: una tarjeta por lugar reservado
+  var opcionesComida = conf.opcionesComida || ["Ninguno", "Vegetariano", "Vegano", "Celíaco (sin TACC)", "Diabético", "Otro (contalo en el mensaje)"];
   if (conf.fechaLimite) $("texto-limite").innerHTML = "Por favor, confirmá antes del <b>" + esc(conf.fechaLimite) + "</b>";
+  if (!conf.preguntarCancion) $("bloque-cancion").classList.add("oculto");
+
+  function tarjetaPersona(i, p, total) {
+    p = p || {};
+    if (/^Invitado \d+$/.test(p.nombre || "")) p.nombre = "";   // sin nombre: se deja el casillero vacío
+    var n = "p" + i, titulo = total === 1 ? "Tus datos" : "Invitado " + (i + 1);
+    var marcado = function (a, b) { return a === b ? " checked" : ""; };
+    return '<fieldset class="persona" data-i="' + i + '">' +
+      '<legend>' + titulo + '</legend>' +
+      (!lugaresFijos && i > 0 ? '<button type="button" class="quitar-persona" data-quitar="' + i + '" aria-label="Quitar persona">✕</button>' : '') +
+      '<div class="fila-2">' +
+        '<div><label for="' + n + '-nombre">Nombre</label><input id="' + n + '-nombre" data-campo="nombre" type="text" autocomplete="' + (i ? "off" : "given-name") + '" value="' + esc(p.nombre || "") + '"></div>' +
+        '<div><label for="' + n + '-apellido">Apellido</label><input id="' + n + '-apellido" data-campo="apellido" type="text" autocomplete="' + (i ? "off" : "family-name") + '" value="' + esc(p.apellido || "") + '"></div>' +
+      '</div>' +
+      '<p class="pregunta">¿Confirmás tu asistencia?</p>' +
+      '<div class="opciones-grandes">' +
+        '<label class="opcion"><input type="radio" name="' + n + '-asiste" value="Sí"' + marcado(p.asiste, "Sí") + '><span>🎉 ¡Confirmo!</span></label>' +
+        '<label class="opcion"><input type="radio" name="' + n + '-asiste" value="No"' + marcado(p.asiste, "No") + '><span>😢 No podré asistir</span></label>' +
+      '</div>' +
+      '<div class="persona-extra' + (p.asiste === "Sí" ? "" : " oculto") + '">' +
+        (conf.preguntarNinos !== false ?
+          '<p class="pregunta">¿Es adulto o niño/a?</p>' +
+          '<div class="opciones-grandes">' +
+            '<label class="opcion"><input type="radio" name="' + n + '-tipo" value="Adulto"' + (p.tipo === "Niño/a" ? "" : " checked") + '><span>👤 Adulto</span></label>' +
+            '<label class="opcion"><input type="radio" name="' + n + '-tipo" value="Niño/a"' + marcado(p.tipo, "Niño/a") + '><span>🧒 Niño/a</span></label>' +
+          '</div>' : '') +
+        (conf.preguntarComida !== false ?
+          '<label for="' + n + '-comida">¿Algún requerimiento en la alimentación?</label>' +
+          '<select id="' + n + '-comida" data-campo="comida">' + opcionesComida.map(function (o) {
+            return '<option' + (o === (p.comida || opcionesComida[0]) ? " selected" : "") + '>' + esc(o) + '</option>';
+          }).join("") + '</select>' : '') +
+      '</div>' +
+    '</fieldset>';
+  }
+
+  /* Lee lo que completó el invitado en cada tarjeta. */
+  function leerPersonas() {
+    return Array.prototype.map.call(document.querySelectorAll("#integrantes .persona"), function (f) {
+      var i = f.dataset.i, sel = function (q) { var e = f.querySelector(q); return e ? e.value : ""; };
+      var asiste = f.querySelector('input[name="p' + i + '-asiste"]:checked');
+      var tipo = f.querySelector('input[name="p' + i + '-tipo"]:checked');
+      return { nombre: sel('[data-campo="nombre"]').trim(), apellido: sel('[data-campo="apellido"]').trim(),
+               asiste: asiste ? asiste.value : "", tipo: tipo ? tipo.value : "Adulto",
+               comida: sel('[data-campo="comida"]') || opcionesComida[0] };
+    });
+  }
+
+  function pintarPersonas(lista, cantidad) {
+    var html = "";
+    for (var i = 0; i < cantidad; i++) html += tarjetaPersona(i, lista[i], cantidad);
+    $("integrantes").innerHTML = html;
+    $("btn-agregar-persona").classList.toggle("oculto", lugaresFijos || cantidad >= maxLugares);
+    $("btn-ninguno").classList.toggle("oculto", cantidad < 2);
+    actualizarResumen();
+  }
+
+  function actualizarResumen() {
+    var l = leerPersonas(), vienen = l.filter(function (p) { return p.asiste === "Sí"; });
+    var ninos = vienen.filter(function (p) { return p.tipo === "Niño/a"; }).length;
+    document.querySelectorAll("#integrantes .persona").forEach(function (f, k) {
+      f.querySelector(".persona-extra").classList.toggle("oculto", l[k].asiste !== "Sí");
+      f.classList.toggle("viene", l[k].asiste === "Sí");
+      f.classList.toggle("no-viene", l[k].asiste === "No");
+    });
+    if (conf.preguntarCancion) $("bloque-cancion").classList.toggle("oculto", l.length > 0 && l.every(function (p) { return p.asiste === "No"; }));
+    var r = $("resumen-rsvp"), respondieron = l.filter(function (p) { return p.asiste; }).length;
+    if (!respondieron || l.length < 2) { r.classList.add("oculto"); return; }
+    r.innerHTML = vienen.length
+      ? "🎉 Van a venir <b>" + vienen.length + (l.length > 1 ? " de " + l.length : "") + "</b>" +
+        (ninos ? " (" + (vienen.length - ninos) + " adulto" + (vienen.length - ninos === 1 ? "" : "s") + " y " + ninos + " niño" + (ninos === 1 ? "" : "s") + ")" : "")
+      : "😢 Nadie puede venir";
+    r.classList.remove("oculto");
+  }
+
+  form.addEventListener("change", actualizarResumen);
+  form.addEventListener("input", function (e) {   // al corregir, se borra el aviso de error
+    var t = e.target.closest(".persona.falta");
+    if (t) { t.classList.remove("falta"); $("error-form").classList.add("oculto"); }
+  });
+  form.addEventListener("change", function (e) {
+    var t = e.target.closest(".persona.falta");
+    if (t) { t.classList.remove("falta"); $("error-form").classList.add("oculto"); }
+  });
+  form.addEventListener("click", function (e) {
+    var q = e.target.closest("[data-quitar]");
+    if (!q) return;
+    var l = leerPersonas(); l.splice(+q.dataset.quitar, 1);
+    pintarPersonas(l, l.length);
+  });
+  $("btn-agregar-persona").onclick = function () {
+    var l = leerPersonas();
+    if (l.length < maxLugares) { pintarPersonas(l, l.length + 1); var u = document.querySelector("#integrantes .persona:last-child input"); if (u) u.focus(); }
+  };
+  $("btn-ninguno").onclick = function () {
+    document.querySelectorAll('#integrantes input[value="No"]').forEach(function (r) { r.checked = true; });
+    actualizarResumen();
+  };
+
   /* Muestra el nombre y los lugares del invitado (del link o de la planilla). */
   function aplicarInvitado(nombre, lugares) {
     invitado = nombre;
@@ -399,41 +500,28 @@
     var s = $("saludo-invitado");
     s.textContent = "✨ Invitación para: " + nombre;
     s.classList.remove("oculto");
-    if (!$("f-nombre").value) $("f-nombre").value = nombre;
     var li = $("lugares-info");
-    li.innerHTML = "🎟️ Reservamos <b>" + maxLugares + (maxLugares === 1 ? " lugar" : " lugares") + "</b> para vos";
+    li.innerHTML = "🎟️ Reservamos <b>" + maxLugares + (maxLugares === 1 ? " lugar</b> para vos" : " lugares</b> para ustedes");
     li.classList.remove("oculto");
-    cantidad = maxLugares; pintarCantidad();
+    if (lugaresFijos) pintarPersonas(leerPersonas(), maxLugares);
   }
-  if (!conf.preguntarComida) $("bloque-comida").classList.add("oculto");
-  if (!conf.preguntarCancion) $("bloque-cancion").classList.add("oculto");
 
-  function pintarCantidad() {
-    $("cantidad").textContent = cantidad;
-    $("menos").disabled = cantidad <= 1;
-    $("mas").disabled = cantidad >= maxLugares;
-    $("ayuda-lugares").textContent = "Podés confirmar hasta " + maxLugares + (maxLugares === 1 ? " persona." : " personas.");
-  }
-  $("menos").onclick = function () { if (cantidad > 1) { cantidad--; pintarCantidad(); } };
-  $("mas").onclick = function () { if (cantidad < maxLugares) { cantidad++; pintarCantidad(); } };
-  cantidad = maxLugares; pintarCantidad();
+  pintarPersonas([], lugaresFijos ? maxLugares : 1);
   if (invitado) aplicarInvitado(invitado, maxLugares);
-  if (codigo && conf.urlPlanilla) {
-    api({ accion: "invitacion", codigo: codigo }).then(function (r) {
-      if (r.ok) aplicarInvitado(r.nombre, r.lugares);
-    }).catch(function () {});
-  }
-
-  form.addEventListener("change", function (e) {
-    if (e.target.name === "asiste") $("bloque-asiste").classList.toggle("oculto", e.target.value !== "Sí");
-  });
 
   function mostrarConfirmado(d) {
-    var box = $("ya-confirmado");
-    var si = d.asiste === "Sí";
+    var box = $("ya-confirmado"), si = d.asiste === "Sí", l = d.integrantes || [];
+    var saludo = invitado || d.nombre;
+    var vienen = l.filter(function (p) { return p.asiste === "Sí"; }), noVienen = l.filter(function (p) { return p.asiste !== "Sí"; });
+    var nombreDe = function (p) { return esc((p.nombre + " " + (p.apellido || "")).trim()); };
     box.innerHTML = '<p class="icono-grande">' + (si ? "🥳" : "💌") + '</p>' +
-      '<h3>' + (si ? "¡Gracias, " + esc(d.nombre) + "! Te esperamos" : "¡Gracias por avisarnos, " + esc(d.nombre) + "!") + '</h3>' +
-      (si ? '<p>Confirmaste <b>' + d.personas + (d.personas == 1 ? " lugar" : " lugares") + '</b>.</p>' : '<p>Te vamos a extrañar.</p>') +
+      '<h3>' + (si ? "¡Gracias, " + esc(saludo) + "! " + (d.personas > 1 ? "Los" : "Te") + " esperamos" : "¡Gracias por avisarnos, " + esc(saludo) + "!") + '</h3>' +
+      (si ? '<p>Confirmaste <b>' + d.personas + (d.personas == 1 ? " lugar" : " lugares") + '</b>.</p>' : '<p>Los vamos a extrañar.</p>') +
+      (vienen.length ? '<ul class="lista-confirmados">' + vienen.map(function (p) {
+        return '<li>✅ ' + nombreDe(p) + (p.tipo === "Niño/a" ? " <small>(niño/a)</small>" : "") +
+          (p.comida && !/^ningun/i.test(p.comida) ? " <small>· " + esc(p.comida) + "</small>" : "") + '</li>';
+      }).join("") + '</ul>' : '') +
+      (si && noVienen.length ? '<p class="ayuda">No vienen: ' + noVienen.map(nombreDe).join(", ") + '</p>' : '') +
       '<button class="boton secundario" id="btn-cambiar">✏️ Cambiar mi respuesta</button>';
     box.classList.remove("oculto");
     form.classList.add("oculto");
@@ -441,48 +529,83 @@
       lsDel(claveRsvp);
       box.classList.add("oculto");
       form.classList.remove("oculto");
+      if (l.length) pintarPersonas(l, lugaresFijos ? maxLugares : l.length);
+      if (d.cancion) $("f-cancion").value = d.cancion;
+      if (d.mensaje) $("f-mensaje").value = d.mensaje;
     };
   }
-  var previo = lsGet(claveRsvp);
-  if (previo) { try { mostrarConfirmado(JSON.parse(previo)); } catch (e) {} }
+  var previo = null;
+  try { previo = JSON.parse(lsGet(claveRsvp) || "null"); } catch (e) {}
+  if (previo) mostrarConfirmado(previo);
+
+  if (codigo && conf.urlPlanilla) {
+    api({ accion: "invitacion", codigo: codigo }).then(function (r) {
+      if (!r.ok) return;
+      aplicarInvitado(r.nombre, r.lugares);
+      // Si ya respondieron desde otro celular, se muestra su respuesta.
+      if (!previo && r.integrantes && r.integrantes.length) {
+        var vienen = r.integrantes.filter(function (p) { return p.asiste === "Sí"; }).length;
+        mostrarConfirmado({ nombre: r.nombre, asiste: vienen ? "Sí" : "No", personas: vienen, integrantes: r.integrantes,
+                            cancion: r.cancion || "", mensaje: r.mensaje || "" });
+      }
+    }).catch(function () {});
+  }
 
   function enviarPorWhatsapp(d) {
-    var txt = "¡Hola! Soy *" + d.nombre + "*.\n" +
-      (d.asiste === "Sí"
-        ? "✅ Confirmo asistencia al casamiento de " + nombres + ".\n👥 Personas: " + d.personas +
-          (d.acompanantes ? "\n🧑‍🤝‍🧑 Acompañantes: " + d.acompanantes : "") +
-          (d.comida ? "\n🍽️ Comida: " + d.comida : "") +
-          (d.cancion ? "\n🎶 Canción: " + d.cancion : "")
-        : "❌ Lamentablemente no voy a poder ir al casamiento de " + nombres + ".") +
+    var l = d.integrantes || [];
+    var txt = "¡Hola! Respondo la invitación" + (invitado ? " de *" + invitado + "*" : "") + " al casamiento de " + nombres + ".\n\n" +
+      l.map(function (p) {
+        var n = (p.nombre + " " + (p.apellido || "")).trim();
+        return p.asiste === "Sí"
+          ? "✅ " + n + " — " + (p.tipo === "Niño/a" ? "niño/a" : "adulto") + (p.comida && !/^ningun/i.test(p.comida) ? " — " + p.comida : "")
+          : "❌ " + n + " — no puede ir";
+      }).join("\n") +
+      (d.cancion ? "\n\n🎶 Canción: " + d.cancion : "") +
       (d.mensaje ? "\n💌 " + d.mensaje : "");
     window.open("https://wa.me/" + String(conf.whatsapp || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(txt), "_blank");
   }
 
+  function marcarError(msg, tarjeta) {
+    var err = $("error-form");
+    err.textContent = msg; err.classList.remove("oculto");
+    document.querySelectorAll(".persona.falta").forEach(function (f) { f.classList.remove("falta"); });
+    if (tarjeta) {
+      tarjeta.classList.add("falta");
+      tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
+      var inp = tarjeta.querySelector("input[type=text]"); if (inp && !inp.value) setTimeout(function () { inp.focus(); }, 400);
+    }
+  }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var err = $("error-form");
-    var fd = new FormData(form);
-    var nombre = (fd.get("nombre") || "").trim();
-    var asiste = fd.get("asiste");
-    if (!nombre) { err.textContent = "👆 Por favor, escribí tu nombre."; err.classList.remove("oculto"); $("f-nombre").focus(); return; }
-    if (!asiste) { err.textContent = "👆 Por favor, tocá si venís o no."; err.classList.remove("oculto"); return; }
-    err.classList.add("oculto");
+    var l = leerPersonas().map(function (p, k, todos) {
+      if (!p.nombre) p.nombre = todos.length === 1 && invitado && p.asiste === "No" ? invitado : "Invitado " + (k + 1);
+      return p;
+    });
+    var tarjetas = document.querySelectorAll("#integrantes .persona");
+    var titulo = function (k) { return l.length === 1 ? "" : " (Invitado " + (k + 1) + ")"; };
+    for (var k = 0; k < l.length; k++) {
+      if (!l[k].asiste) return marcarError("👆 Tocá si viene o no" + titulo(k) + ".", tarjetas[k]);
+      if (l[k].asiste === "Sí" && (/^Invitado \d+$/.test(l[k].nombre) || !l[k].apellido)) return marcarError("👆 Escribí el nombre y el apellido" + titulo(k) + ".", tarjetas[k]);
+    }
+    if (!codigo && !invitado && /^Invitado \d+$/.test(l[0].nombre)) return marcarError("👆 Escribí tu nombre.", tarjetas[0]);
+    $("error-form").classList.add("oculto");
+    document.querySelectorAll(".persona.falta").forEach(function (f) { f.classList.remove("falta"); });
 
-    var comida = fd.getAll("comida");
-    if ((fd.get("comidaOtra") || "").trim()) comida.push(fd.get("comidaOtra").trim());
-    var si = asiste === "Sí";
+    var vienen = l.filter(function (p) { return p.asiste === "Sí"; });
+    var si = vienen.length > 0;
+    var primero = vienen[0] || l[0];
     var d = {
       fecha: new Date().toLocaleString("es-AR"),
       codigo: codigo,
       invitacion: invitado || "(link general)",
       lugaresReservados: maxLugares,
-      nombre: nombre,
-      asiste: asiste,
-      personas: si ? cantidad : 0,
-      acompanantes: si ? (fd.get("acompanantes") || "").trim() : "",
-      comida: si ? comida.join(", ") : "",
-      cancion: si ? (fd.get("cancion") || "").trim() : "",
-      mensaje: (fd.get("mensaje") || "").trim()
+      nombre: (primero.nombre + " " + primero.apellido).trim() || invitado,
+      asiste: si ? "Sí" : "No",
+      personas: vienen.length,
+      integrantes: l,
+      cancion: si ? ($("f-cancion").value || "").trim() : "",
+      mensaje: ($("f-mensaje").value || "").trim()
     };
 
     var btn = $("btn-enviar");
@@ -500,7 +623,7 @@
         .then(function (r) {
           listo();
           if (r.ok) { d.personas = r.personas; aviso("✅ ¡Confirmación enviada!"); terminar(); }
-          else { err.textContent = "⚠️ " + (r.error || "No se pudo enviar. Probá de nuevo."); err.classList.remove("oculto"); }
+          else marcarError("⚠️ " + (r.error || "No se pudo enviar. Probá de nuevo."));
         })
         .catch(function () {
           listo();

@@ -14,7 +14,7 @@ Está pensada para que **cualquier invitado la pueda usar**, aunque casi no use 
 | 📍 **Ceremonia y fiesta** | Hora, dirección, mapa y botón **“Cómo llegar”** (abre Google Maps con el recorrido). |
 | 🕒 **Cronograma** | Qué pasa a cada hora. |
 | 👗 **Vestimenta** | Código de vestimenta y paleta de colores sugerida. |
-| ✅ **Confirmar asistencia** | Formulario simple: nombre, “Sí / No” con botones grandes, cuántas personas (botones + y −), comida especial (vegetariano, sin TACC…), canción para la fiesta y mensaje. **Respeta los lugares reservados para cada invitado.** |
+| ✅ **Confirmar asistencia** | Una tarjeta por cada lugar reservado (si la invitación es para 7, aparecen 7): nombre, apellido, “¡Confirmo! / No podré asistir”, si es **adulto o niño/a** y su **menú** (vegetariano, vegano, sin TACC…). Al final, canción para la fiesta y mensaje. Si ya respondieron, ven su respuesta aunque abran el link desde otro celular, y la pueden cambiar. |
 | 📷 **Galería** | Fotos en grilla; al tocar se ven grandes y se pueden pasar deslizando. |
 | 🎬 **Videos** | De YouTube o archivos propios. |
 | 🎁 **Regalos** | **Lista de regalos**: cada invitado toca “Lo regalo yo” y queda reservado a su nombre para que nadie lo repita (puede liberarlo si cambia de idea). Además, alias con botón **“Copiar”**, titular y un aviso para que verifiquen los datos antes de transferir. |
@@ -60,7 +60,8 @@ Creá un álbum compartido en **Google Fotos** (o una carpeta de Google Drive co
 ```
 GitHub (este repositorio)                 Google Sheets (tu planilla)
 ├─ la invitación (index.html)   ──────▶   ├─ Invitados       ← tu lista, con el estado de cada uno
-├─ el panel (admin.html)        ◀──────   ├─ Resumen         ← totales automáticos
+├─ el panel (admin.html)        ◀──────   ├─ Personas        ← una fila por persona: viene, adulto/niño, menú
+                                          ├─ Resumen         ← totales automáticos (adultos, niños, menús)
 └─ backend/Codigo.gs  ── se pega en ──▶   ├─ Regalos         ← lista de regalos y quién eligió cada uno
                                           ├─ Confirmaciones  ← historial de respuestas
                                           └─ Ajustes         ← clave del panel
@@ -86,10 +87,10 @@ Pegá el código nuevo, guardá y andá a **Implementar → Gestionar implementa
 ### El panel de los novios
 👉 **`https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/admin.html`** (entrás con la clave de Ajustes)
 
-- 📊 Totales: personas confirmadas, cuántos vienen, no vienen y pendientes.
+- 📊 Totales: personas confirmadas (adultos y niños), cuántas invitaciones vienen, no vienen y están pendientes, y los menús especiales.
 - 👥 Lista de invitados con su estado, buscador y filtros.
 - ➕ Crear invitaciones: nombre + lugares → link personal → **Enviar por WhatsApp**.
-- 💌 Todas las respuestas: acompañantes, canciones y mensajes.
+- 💌 Todas las respuestas, persona por persona, con canciones y mensajes. Si una familia cambia su respuesta, la anterior queda marcada como “respuesta anterior”.
 - 🎁 Lista de regalos: agregar (nombre, detalle, precio, link de ejemplo), editar, borrar y ver **quién eligió cada uno**. Si alguien se equivocó, tocá 🔓 **Liberar** y vuelve a estar disponible. También podés escribirlos directo en la pestaña **Regalos** de la planilla (los invitados nunca ven quién eligió qué).
 - También podés escribir nombres directo en la pestaña **Invitados** de la planilla: al tocar 🔄 Actualizar en el panel se les asigna un código.
 

@@ -7,6 +7,8 @@
  *  La planilla tiene estas pestañas (se crean solas):
  *   - Invitados       → tu lista: nombre, lugares, teléfono. Cada uno recibe un código
  *                       y su estado (Pendiente / Viene / No viene) se actualiza solo.
+ *   - Personas        → una fila por persona: si viene, si es adulto o niño/a y su menú.
+ *                       Ideal para el salón y el catering.
  *   - Regalos         → la lista de regalos. Los invitados marcan "Lo regalo yo"
  *                       y queda reservado para que nadie lo repita.
  *   - Confirmaciones  → historial de todas las respuestas que llegan.
@@ -27,17 +29,21 @@
  *   ✏️ Editar > Versión: "Nueva versión" > Implementar. (La URL /exec no cambia.)
  */
 
-var VERSION = "2.2";
+var VERSION = "2.3";
 
 var H_INVITADOS = "Invitados";
 var H_CONFIRMACIONES = "Confirmaciones";
 var H_RESUMEN = "Resumen";
 var H_AJUSTES = "Ajustes";
 var H_REGALOS = "Regalos";
+var H_PERSONAS = "Personas";
 
-var COL_INV = ["Código", "Nombre", "Lugares", "Teléfono", "Estado", "Personas confirmadas", "Última respuesta", "Notas"];
+var COL_INV = ["Código", "Nombre", "Lugares", "Teléfono", "Estado", "Personas confirmadas", "Última respuesta", "Notas",
+               "Adultos", "Niños"];
 var COL_CONF = ["Fecha", "Código", "Invitación", "Lugares reservados", "Nombre", "¿Asiste?", "Personas",
-                "Acompañantes", "Comida especial", "Canción", "Mensaje"];
+                "Detalle por persona", "Comida especial", "Canción", "Mensaje", "Adultos", "Niños"];
+var COL_PER = ["Código", "Invitación", "Nombre", "Apellido", "¿Asiste?", "Adulto / Niño", "Alimentación", "Última respuesta"];
+var TIPO_ADULTO = "Adulto", TIPO_NINO = "Niño/a", SIN_DIETA = "Ninguno";
 
 var COL_REG = ["ID", "Regalo", "Detalle", "Precio aprox.", "Link", "Estado", "Reservado por", "Fecha", "Código invitado", "Token (no tocar)"];
 var REG_LIBRE = "Disponible", REG_RESERVADO = "Reservado";
@@ -103,34 +109,103 @@ function responder_(obj) {
 function accionInvitacion_(d) {
   var inv = buscarInvitado_(d.codigo);
   if (!inv) return { ok: false, error: "no_encontrado" };
-  return { ok: true, nombre: inv.nombre, lugares: inv.lugares, estado: inv.estado, personas: inv.personas };
+  var r = { ok: true, nombre: inv.nombre, lugares: inv.lugares, estado: inv.estado, personas: inv.personas, integrantes: [] };
+  if (inv.estado !== ESTADO_PENDIENTE) {
+    r.integrantes = leerPersonas_(inv.codigo);
+    var ult = ultimaConfirmacion_(inv.codigo);
+    if (ult) { r.cancion = String(ult[9] || ""); r.mensaje = String(ult[10] || ""); }
+  }
+  return r;
 }
 
-/** Guarda una confirmación de asistencia. */
+/** Guarda una confirmación de asistencia (con el detalle de cada persona de la invitación). */
 function accionConfirmar_(d) {
   var codigo = limpiar_(d.codigo, 20).toUpperCase();
   var inv = codigo ? buscarInvitado_(codigo) : null;
   if (codigo && !inv) return { ok: false, error: "Invitación no encontrada. Revisá el link que te enviaron." };
 
-  var asiste = d.asiste === "Sí" || d.asiste === "Si" ? "Sí" : "No";
   var lugares = inv ? inv.lugares : entero_(d.lugaresReservados, 1, 30, 2);
-  var personas = asiste === "Sí" ? entero_(d.personas, 1, lugares, 1) : 0;
-  var nombre = limpiar_(d.nombre, 120) || (inv ? inv.nombre : "");
-  if (!nombre) return { ok: false, error: "Falta el nombre." };
+  var invitacion = inv ? inv.nombre : (limpiar_(d.invitacion, 120) || "(link general)");
+  var lista = integrantes_(d, lugares);
+  if (!lista.length) return { ok: false, error: "Falta el nombre." };
+
+  var vienen = lista.filter(function (p) { return p.asiste === "Sí"; });
+  var ninos = vienen.filter(function (p) { return p.tipo === TIPO_NINO; }).length;
+  var adultos = vienen.length - ninos, personas = vienen.length;
+  var asiste = personas > 0 ? "Sí" : "No";
+  var nombre = vienen.length ? nombreCompleto_(vienen[0]) : invitacion;
+  var detalle = lista.map(function (p) {
+    if (p.asiste !== "Sí") return "❌ " + nombreCompleto_(p);
+    var extra = [p.tipo === TIPO_NINO ? "niño/a" : "adulto"];
+    if (p.comida !== SIN_DIETA) extra.push(p.comida);
+    return "✅ " + nombreCompleto_(p) + " (" + extra.join(", ") + ")";
+  }).join(" · ");
   var ahora = new Date();
 
   hoja_(H_CONFIRMACIONES).appendRow([
-    ahora, codigo, inv ? inv.nombre : limpiar_(d.invitacion, 120) || "(link general)", lugares,
-    nombre, asiste, personas, limpiar_(d.acompanantes, 500), limpiar_(d.comida, 300),
-    limpiar_(d.cancion, 200), limpiar_(d.mensaje, 1000)
+    ahora, codigo, invitacion, lugares, nombre, asiste, personas, detalle, textoMenus_(contarMenus_(vienen)),
+    limpiar_(d.cancion, 200), limpiar_(d.mensaje, 1000), adultos, ninos
   ].map(seguro_));
 
+  // Pestaña Personas: si la invitación ya había respondido, se reemplaza su respuesta anterior.
+  var hp = hoja_(H_PERSONAS);
+  if (codigo) borrarPersonas_(codigo);
+  var filas = lista.map(function (p) {
+    var si = p.asiste === "Sí";
+    return [codigo, invitacion, p.nombre, p.apellido, si ? "Sí" : "No", si ? p.tipo : "", si ? p.comida : "", ahora].map(seguro_);
+  });
+  hp.getRange(hp.getLastRow() + 1, 1, filas.length, COL_PER.length).setValues(filas);
+
   if (inv) {
-    hoja_(H_INVITADOS).getRange(inv.fila, 5, 1, 3)
-      .setValues([[asiste === "Sí" ? ESTADO_VIENE : ESTADO_NO, personas, ahora]]);
+    var hi = hoja_(H_INVITADOS);
+    hi.getRange(inv.fila, 5, 1, 3).setValues([[asiste === "Sí" ? ESTADO_VIENE : ESTADO_NO, personas, ahora]]);
+    hi.getRange(inv.fila, 9, 1, 2).setValues([[adultos, ninos]]);
   }
   actualizarResumen_();
-  return { ok: true, personas: personas, asiste: asiste };
+  return { ok: true, personas: personas, adultos: adultos, ninos: ninos, asiste: asiste };
+}
+
+/** Lista de personas que manda el formulario (nunca más que los lugares reservados). */
+function integrantes_(d, lugares) {
+  var lista = d.integrantes;
+  if (Object.prototype.toString.call(lista) !== "[object Array]" || !lista.length) {
+    // Formulario viejo: una sola persona + cantidad.
+    var si = d.asiste === "Sí" || d.asiste === "Si", n = si ? entero_(d.personas, 1, lugares, 1) : 1;
+    lista = [{ nombre: d.nombre, asiste: si ? "Sí" : "No", comida: d.comida }];
+    for (var k = 2; k <= n; k++) lista.push({ nombre: "Acompañante " + k, asiste: "Sí" });
+  }
+  return lista.slice(0, lugares).map(function (p, i) {
+    p = p || {};
+    var asiste = p.asiste === "Sí" || p.asiste === "Si" ? "Sí" : "No";
+    var comida = limpiar_(p.comida, 80);
+    return {
+      nombre: limpiar_(p.nombre, 60) || ("Invitado " + (i + 1)),
+      apellido: limpiar_(p.apellido, 60),
+      asiste: asiste,
+      tipo: /^ni/i.test(String(p.tipo || "")) ? TIPO_NINO : TIPO_ADULTO,
+      comida: !comida || /^ningun/i.test(comida) ? SIN_DIETA : comida
+    };
+  });
+}
+
+/** La última respuesta que mandó una invitación (para recuperar su canción y mensaje). */
+function ultimaConfirmacion_(codigo) {
+  var h = hoja_(H_CONFIRMACIONES), n = h.getLastRow() - 1;
+  if (n <= 0) return null;
+  var filas = h.getRange(2, 1, n, COL_CONF.length).getValues();
+  for (var i = filas.length - 1; i >= 0; i--) if (String(filas[i][1]).trim().toUpperCase() === codigo) return filas[i];
+  return null;
+}
+
+function nombreCompleto_(p) { return p ? (p.nombre + " " + (p.apellido || "")).trim() : ""; }
+
+function contarMenus_(personas) {
+  var m = {};
+  personas.forEach(function (p) { if (p.comida && p.comida !== SIN_DIETA) m[p.comida] = (m[p.comida] || 0) + 1; });
+  return m;
+}
+function textoMenus_(m) {
+  return Object.keys(m).map(function (k) { return k + ": " + m[k]; }).join(", ");
 }
 
 /* ======================= ACCIONES DEL PANEL ======================= */
@@ -152,19 +227,22 @@ function accionAdminDatos_() {
   actualizarResumen_();
   var invitados = leerInvitados_().map(function (i) {
     return { codigo: i.codigo, nombre: i.nombre, lugares: i.lugares, telefono: i.telefono,
-             estado: i.estado, personas: i.personas, fecha: fechaTexto_(i.fecha), notas: i.notas };
+             estado: i.estado, personas: i.personas, adultos: i.adultos, ninos: i.ninos,
+             fecha: fechaTexto_(i.fecha), notas: i.notas };
   });
   var hc = hoja_(H_CONFIRMACIONES), n = hc.getLastRow() - 1, confirmaciones = [];
   if (n > 0) {
     confirmaciones = hc.getRange(2, 1, n, COL_CONF.length).getValues().map(function (r) {
       return { fecha: fechaTexto_(r[0]), codigo: r[1], invitacion: r[2], lugares: r[3], nombre: r[4], asiste: r[5],
-               personas: r[6], acompanantes: r[7], comida: r[8], cancion: r[9], mensaje: r[10] };
+               personas: r[6], detalle: r[7], comida: r[8], cancion: r[9], mensaje: r[10],
+               adultos: r[11], ninos: r[12] };
     }).reverse();
   }
-  var t = { invitaciones: invitados.length, lugares: 0, vienen: 0, personas: 0, noVienen: 0, pendientes: 0, personasPendientes: 0 };
+  var t = { invitaciones: invitados.length, lugares: 0, vienen: 0, personas: 0, adultos: 0, ninos: 0,
+            noVienen: 0, pendientes: 0, personasPendientes: 0, menus: menusConfirmados_() };
   invitados.forEach(function (i) {
     t.lugares += i.lugares;
-    if (i.estado === ESTADO_VIENE) { t.vienen++; t.personas += i.personas; }
+    if (i.estado === ESTADO_VIENE) { t.vienen++; t.personas += i.personas; t.adultos += (i.adultos + i.ninos) ? i.adultos : i.personas; t.ninos += i.ninos; }
     else if (i.estado === ESTADO_NO) t.noVienen++;
     else { t.pendientes++; t.personasPendientes += i.lugares; }
   });
@@ -200,6 +278,8 @@ function accionAdminBorrar_(d) {
   var inv = buscarInvitado_(d.codigo);
   if (!inv) return { ok: false, mensaje: "No encontré ese invitado." };
   hoja_(H_INVITADOS).deleteRow(inv.fila);
+  borrarPersonas_(inv.codigo);
+  actualizarResumen_();
   return { ok: true };
 }
 
@@ -336,7 +416,7 @@ function prepararPlanilla_() {
     hc = (primera && primera.getLastRow() <= 1 && libro.getSheets().length === 1)
       ? primera.setName(H_CONFIRMACIONES) : libro.insertSheet(H_CONFIRMACIONES);
   }
-  if (hc.getLastRow() <= 1) titulos_(hc, COL_CONF, "#fbe9ed");
+  asegurarTitulos_(hc, COL_CONF, "#fbe9ed");
 
   var hi = libro.getSheetByName(H_INVITADOS);
   if (!hi) {
@@ -347,6 +427,14 @@ function prepararPlanilla_() {
       .requireValueInList([ESTADO_PENDIENTE, ESTADO_VIENE, ESTADO_NO], true).build());
     hi.setColumnWidth(2, 220);
   }
+  asegurarTitulos_(hi, COL_INV, "#f3d6dc");
+
+  var hp = libro.getSheetByName(H_PERSONAS);
+  if (!hp) {
+    hp = libro.insertSheet(H_PERSONAS, 1);
+    hp.setColumnWidth(2, 200); hp.setColumnWidth(3, 160); hp.setColumnWidth(4, 160); hp.setColumnWidth(7, 180);
+  }
+  asegurarTitulos_(hp, COL_PER, "#f3d6dc");
 
   if (!libro.getSheetByName(H_RESUMEN)) libro.insertSheet(H_RESUMEN, 1);
 
@@ -370,10 +458,10 @@ function prepararPlanilla_() {
 
 /** Escribe los totales en la pestaña Resumen (calculados acá, sin fórmulas). */
 function actualizarResumen_() {
-  var t = { vienen: 0, personas: 0, noVienen: 0, pendientes: 0, lugares: 0, total: 0 };
+  var t = { vienen: 0, personas: 0, adultos: 0, ninos: 0, noVienen: 0, pendientes: 0, lugares: 0, total: 0 };
   leerInvitados_().forEach(function (i) {
     t.total++; t.lugares += i.lugares;
-    if (i.estado === ESTADO_VIENE) { t.vienen++; t.personas += i.personas; }
+    if (i.estado === ESTADO_VIENE) { t.vienen++; t.personas += i.personas; t.adultos += (i.adultos + i.ninos) ? i.adultos : i.personas; t.ninos += i.ninos; }
     else if (i.estado === ESTADO_NO) t.noVienen++;
     else t.pendientes++;
   });
@@ -381,11 +469,10 @@ function actualizarResumen_() {
   var hc = hoja_(H_CONFIRMACIONES), n = hc.getLastRow() - 1, sinCodigo = 0;
   if (n > 0) hc.getRange(2, 2, n, 1).getValues().forEach(function (r) { if (!String(r[0]).trim()) sinCodigo++; });
 
-  var r = hoja_(H_RESUMEN);
-  r.clear();
-  r.getRange("A1").setValue("Resumen").setFontWeight("bold").setFontSize(14);
-  r.getRange("A2:B9").setValues([
+  var filas = [
     ["Personas que vienen", t.personas],
+    ["   Adultos", t.adultos],
+    ["   Niños", t.ninos],
     ["Invitaciones que confirmaron que vienen", t.vienen],
     ["Invitaciones que no vienen", t.noVienen],
     ["Invitaciones pendientes", t.pendientes],
@@ -393,11 +480,24 @@ function actualizarResumen_() {
     ["Total de invitaciones", t.total],
     ["Respuestas por link general (sin código)", sinCodigo],
     ["Regalos elegidos", regalosReservados + " de " + regalos.length]
-  ]);
-  r.getRange("A2:A9").setFontWeight("bold");
+  ];
+  var menus = menusConfirmados_();
+  Object.keys(menus).forEach(function (k) { filas.push(["Menú " + k, menus[k]]); });
+
+  var r = hoja_(H_RESUMEN);
+  r.clear();
+  r.getRange("A1").setValue("Resumen").setFontWeight("bold").setFontSize(14);
+  r.getRange(2, 1, filas.length, 2).setValues(filas);
+  r.getRange(2, 1, filas.length, 1).setFontWeight("bold");
   r.getRange("B2").setFontSize(18).setFontColor("#7b1e2e").setFontWeight("bold");
-  r.getRange("A11").setValue("Se actualiza solo con cada respuesta y cada vez que abrís el panel.").setFontColor("#6e6a6c");
+  r.getRange(filas.length + 3, 1).setValue("Se actualiza solo con cada respuesta y cada vez que abrís el panel. El detalle de cada persona está en la pestaña Personas.").setFontColor("#6e6a6c");
   r.setColumnWidth(1, 330);
+}
+
+/** Escribe los títulos si faltan o cambiaron (por ejemplo, al agregar columnas nuevas). */
+function asegurarTitulos_(h, cols, color) {
+  var actual = h.getRange(1, 1, 1, cols.length).getValues()[0];
+  for (var i = 0; i < cols.length; i++) if (actual[i] !== cols[i]) { titulos_(h, cols, color); return; }
 }
 
 function titulos_(h, cols, color) {
@@ -412,7 +512,8 @@ function leerInvitados_() {
     return { fila: i + 2, codigo: String(r[0]).trim().toUpperCase(), nombre: String(r[1]).trim(),
              lugares: entero_(r[2], 1, 30, 1), telefono: String(r[3]).trim(),
              estado: r[4] === ESTADO_VIENE || r[4] === ESTADO_NO ? r[4] : ESTADO_PENDIENTE,
-             personas: Number(r[5]) || 0, fecha: r[6], notas: String(r[7] || "") };
+             personas: Number(r[5]) || 0, fecha: r[6], notas: String(r[7] || ""),
+             adultos: Number(r[8]) || 0, ninos: Number(r[9]) || 0 };
   }).filter(function (i) { return i.nombre; });
 }
 
@@ -422,6 +523,38 @@ function buscarInvitado_(codigo) {
   var lista = leerInvitados_();
   for (var i = 0; i < lista.length; i++) if (lista[i].codigo === codigo) return lista[i];
   return null;
+}
+
+function filasPersonas_() {
+  var h = hoja_(H_PERSONAS), n = h.getLastRow() - 1;
+  return n > 0 ? h.getRange(2, 1, n, COL_PER.length).getValues() : [];
+}
+
+/** Las personas de una invitación (para mostrarle su respuesta si entra desde otro celular). */
+function leerPersonas_(codigo) {
+  return filasPersonas_().filter(function (r) { return String(r[0]).trim().toUpperCase() === codigo; })
+    .map(function (r) {
+      return { nombre: String(r[2]), apellido: String(r[3]), asiste: r[4] === "Sí" ? "Sí" : "No",
+               tipo: r[5] === TIPO_NINO ? TIPO_NINO : TIPO_ADULTO, comida: String(r[6] || SIN_DIETA) };
+    });
+}
+
+function borrarPersonas_(codigo) {
+  var h = hoja_(H_PERSONAS), filas = filasPersonas_();
+  for (var i = filas.length - 1; i >= 0; i--) {
+    if (String(filas[i][0]).trim().toUpperCase() === codigo) h.deleteRow(i + 2);
+  }
+}
+
+/** Cuántos menús especiales hay entre las personas confirmadas. */
+function menusConfirmados_() {
+  var activos = {};
+  leerInvitados_().forEach(function (i) { activos[i.codigo] = i.estado === ESTADO_VIENE; });
+  var lista = filasPersonas_().filter(function (r) {
+    var c = String(r[0]).trim().toUpperCase();
+    return r[4] === "Sí" && (!c || activos[c]);
+  }).map(function (r) { return { comida: String(r[6] || SIN_DIETA) }; });
+  return contarMenus_(lista);
 }
 
 /** Si escribiste nombres a mano en "Invitados", les asigna código y estado. */

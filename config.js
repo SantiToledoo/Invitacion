@@ -93,7 +93,10 @@ window.BODA = {
     whatsapp: "5491158958374",
     // Máximo de lugares si el link NO trae una cantidad personalizada
     lugaresPorDefecto: 2,
-    preguntarComida: false,   // cada invitado ya tiene su dieta registrada
+    // El formulario muestra una tarjeta por cada lugar reservado: nombre, apellido y si viene.
+    preguntarNinos: true,     // pregunta si cada persona es adulto o niño/a
+    preguntarComida: true,    // pregunta el menú de cada persona
+    opcionesComida: ["Ninguno", "Vegetariano", "Vegano", "Celíaco (sin TACC)", "Diabético", "Otro (contalo en el mensaje)"],
     preguntarCancion: true
   },
 
@@ -126,7 +129,7 @@ window.BODA = {
   preguntas: [
     { p: "¿Hay estacionamiento?", r: "Sí, el salón cuenta con estacionamiento." },
     { p: "¿Hasta cuándo puedo confirmar?", r: "Hasta el 5 de enero de 2027. Necesitamos saberlo para organizar las mesas." },
-    { p: "Tengo una dieta especial, ¿qué hago?", r: "No te preocupes: ya tenemos identificada la dieta de cada invitado y la vamos a tener en cuenta." }
+    { p: "Tengo una dieta especial, ¿qué hago?", r: "Indicalo al confirmar tu asistencia: para cada persona podés elegir su menú (vegetariano, vegano, sin TACC, etc.) y lo vamos a tener en cuenta." }
   ],
 
   /* ---------- 14. CONTACTO ---------- */
