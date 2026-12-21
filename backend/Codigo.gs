@@ -25,7 +25,7 @@
  *   ✏️ Editar > Versión: "Nueva versión" > Implementar. (La URL /exec no cambia.)
  */
 
-var VERSION = "2.0";
+var VERSION = "2.1";
 
 var H_INVITADOS = "Invitados";
 var H_CONFIRMACIONES = "Confirmaciones";
@@ -43,6 +43,7 @@ var ESTADO_PENDIENTE = "Pendiente", ESTADO_VIENE = "Viene", ESTADO_NO = "No vien
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.accion) return responder_(procesar_(p));
+  procesar_({ accion: "estado" });   // prepara las pestañas y actualiza el Resumen
   return responder_({ ok: true, mensaje: "✅ El backend de la invitación está funcionando.", version: VERSION });
 }
 
@@ -63,6 +64,7 @@ function procesar_(d) {
   try {
     prepararPlanilla_();
     switch (d.accion) {
+      case "estado":        actualizarResumen_(); return { ok: true, version: VERSION };
       case "invitacion":    return accionInvitacion_(d);
       case "confirmar":     return accionConfirmar_(d);
       case "admin_datos":   return conClave_(d, accionAdminDatos_);
@@ -114,6 +116,7 @@ function accionConfirmar_(d) {
     hoja_(H_INVITADOS).getRange(inv.fila, 5, 1, 3)
       .setValues([[asiste === "Sí" ? ESTADO_VIENE : ESTADO_NO, personas, ahora]]);
   }
+  actualizarResumen_();
   return { ok: true, personas: personas, asiste: asiste };
 }
 
@@ -133,6 +136,7 @@ function conClave_(d, fn) {
 
 function accionAdminDatos_() {
   completarCodigos_();
+  actualizarResumen_();
   var invitados = leerInvitados_().map(function (i) {
     return { codigo: i.codigo, nombre: i.nombre, lugares: i.lugares, telefono: i.telefono,
              estado: i.estado, personas: i.personas, fecha: fechaTexto_(i.fecha), notas: i.notas };
@@ -207,24 +211,7 @@ function prepararPlanilla_() {
     hi.setColumnWidth(2, 220);
   }
 
-  if (!libro.getSheetByName(H_RESUMEN)) {
-    var r = libro.insertSheet(H_RESUMEN, 1);
-    r.getRange("A1:B1").setValues([["Resumen", ""]]).setFontWeight("bold").setFontSize(14);
-    r.getRange("A2:A8").setValues([["Personas que vienen"], ["Invitaciones que confirmaron que vienen"], ["Invitaciones que no vienen"],
-      ["Invitaciones pendientes"], ["Lugares reservados (total)"], ["Total de invitaciones"], ["Respuestas por link general (sin código)"]]);
-    r.getRange("B2:B8").setFormulas([
-      ['=SUMIF(Invitados!E:E,"Viene",Invitados!F:F)'],
-      ['=COUNTIF(Invitados!E:E,"Viene")'],
-      ['=COUNTIF(Invitados!E:E,"No viene")'],
-      ['=COUNTIF(Invitados!E:E,"Pendiente")'],
-      ['=SUM(Invitados!C2:C)'],
-      ['=COUNTA(Invitados!B2:B)'],
-      ['=COUNTIF(Confirmaciones!B2:B,"")-COUNTBLANK(Confirmaciones!A2:A)']
-    ]);
-    r.getRange("A2:A8").setFontWeight("bold");
-    r.getRange("B2").setFontSize(18).setFontColor("#7b1e2e").setFontWeight("bold");
-    r.setColumnWidth(1, 330);
-  }
+  if (!libro.getSheetByName(H_RESUMEN)) libro.insertSheet(H_RESUMEN, 1);
 
   if (!libro.getSheetByName(H_AJUSTES)) {
     var a = libro.insertSheet(H_AJUSTES);
@@ -233,6 +220,36 @@ function prepararPlanilla_() {
     a.getRange("A4").setValue("Cambiá la celda B2 por una clave que solo sepan ustedes. Se usa para entrar al panel (admin.html).");
     a.setColumnWidth(1, 260); a.setColumnWidth(2, 260);
   }
+}
+
+/** Escribe los totales en la pestaña Resumen (calculados acá, sin fórmulas). */
+function actualizarResumen_() {
+  var t = { vienen: 0, personas: 0, noVienen: 0, pendientes: 0, lugares: 0, total: 0 };
+  leerInvitados_().forEach(function (i) {
+    t.total++; t.lugares += i.lugares;
+    if (i.estado === ESTADO_VIENE) { t.vienen++; t.personas += i.personas; }
+    else if (i.estado === ESTADO_NO) t.noVienen++;
+    else t.pendientes++;
+  });
+  var hc = hoja_(H_CONFIRMACIONES), n = hc.getLastRow() - 1, sinCodigo = 0;
+  if (n > 0) hc.getRange(2, 2, n, 1).getValues().forEach(function (r) { if (!String(r[0]).trim()) sinCodigo++; });
+
+  var r = hoja_(H_RESUMEN);
+  r.clear();
+  r.getRange("A1").setValue("Resumen").setFontWeight("bold").setFontSize(14);
+  r.getRange("A2:B8").setValues([
+    ["Personas que vienen", t.personas],
+    ["Invitaciones que confirmaron que vienen", t.vienen],
+    ["Invitaciones que no vienen", t.noVienen],
+    ["Invitaciones pendientes", t.pendientes],
+    ["Lugares reservados (total)", t.lugares],
+    ["Total de invitaciones", t.total],
+    ["Respuestas por link general (sin código)", sinCodigo]
+  ]);
+  r.getRange("A2:A8").setFontWeight("bold");
+  r.getRange("B2").setFontSize(18).setFontColor("#7b1e2e").setFontWeight("bold");
+  r.getRange("A10").setValue("Se actualiza solo con cada respuesta y cada vez que abrís el panel.").setFontColor("#6e6a6c");
+  r.setColumnWidth(1, 330);
 }
 
 function titulos_(h, cols, color) {
@@ -294,5 +311,6 @@ function fechaTexto_(f) {
 /** Para probar desde el editor de Apps Script: ejecutá esta función (▶) y mirá la planilla. */
 function probar() {
   prepararPlanilla_();
+  actualizarResumen_();
   Logger.log(JSON.stringify(accionAdminDatos_().totales));
 }
