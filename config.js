@@ -14,7 +14,7 @@ window.BODA = {
   iniciales: "S & S",
 
   // Fecha y hora de la ceremonia. Formato: AAAA-MM-DDTHH:MM:00-03:00 (-03:00 = hora Argentina)
-  fecha: "2027-02-05T18:00:00-03:00",
+  fecha: "2027-02-05T19:30:00-03:00",
   fechaTexto: "Viernes 5 de febrero de 2027",
 
   frase: "Hay momentos en la vida que son especiales por sí solos, pero compartirlos con las personas que queremos los hace inolvidables.",
@@ -36,28 +36,24 @@ window.BODA = {
     {
       titulo: "Iglesia",
       icono: "⛪",
-      hora: "18:00 hs",
-      lugar: "Iglesia",
+      hora: "19:30 hs",
+      lugar: "Ceremonia religiosa",
       direccion: "",
-      link: "https://maps.app.goo.gl/7ZsyYT7jxk8BPDeh8"
+      link: "https://maps.app.goo.gl/2MKFMVgZNpsU1SFL8"
     },
     {
-      titulo: "Ceremonia y Fiesta",
+      titulo: "Salón",
       icono: "🥂",
-      hora: "20:00 hs",
-      lugar: "Salón",
+      hora: "21:00 hs",
+      lugar: "Ceremonia y fiesta",
       direccion: "",
-      link: "https://maps.app.goo.gl/GEREzUrZo64BXzef8"
+      link: "https://maps.app.goo.gl/14rBdLSW4CCv9jAi8"
     }
   ],
 
   /* ---------- 5. CRONOGRAMA DEL DÍA (opcional) ---------- */
+  // Vacío = no se muestra. Ejemplo: { hora: "22:00", texto: "Cena", icono: "🍽️" }
   cronograma: [
-    { hora: "18:00", texto: "Ceremonia", icono: "💍" },
-    { hora: "20:30", texto: "Recepción", icono: "🥂" },
-    { hora: "22:00", texto: "Cena", icono: "🍽️" },
-    { hora: "23:30", texto: "¡A bailar!", icono: "💃" },
-    { hora: "05:00", texto: "Fin de fiesta", icono: "🌙" }
   ],
 
   /* ---------- 6. CÓDIGO DE VESTIMENTA ---------- */
@@ -92,17 +88,20 @@ window.BODA = {
     whatsapp: "5491158958374",
     // Máximo de lugares si el link NO trae una cantidad personalizada
     lugaresPorDefecto: 2,
-    preguntarComida: false,   // cada invitado ya tiene su dieta registrada,
+    preguntarComida: false,   // cada invitado ya tiene su dieta registrada
     preguntarCancion: true
   },
 
   /* ---------- 10. REGALOS ---------- */
   regalos: {
-    texto: "Su presencia es nuestro mejor regalo. Si además desean hacernos un obsequio, pueden colaborar con nuestra luna de miel ✈️",
+    texto: "Su presencia es nuestro mejor regalo 💝 Si además quieren hacernos un obsequio, pueden elegir algo de nuestra lista o hacer una transferencia.",
+    // true = muestra la lista de regalos que cargás desde el panel (pestaña 🎁 Regalos) o en la planilla.
+    listaRegalos: true,
     cuentas: [
-      { titular: "Santi", banco: "Banco Nación", alias: "SANTI.SOL.BODA", cbu: "0110000000000000000000" }
+      { titular: "Santiago Fabian Toledo", alias: "sys.boda.regalos" }
     ],
-    listaUrl: ""   // Link a una lista de regalos (opcional)
+    aviso: "Antes de confirmar la transferencia, verificá que el titular que te muestra tu banco sea Santiago Fabian Toledo.",
+    listaUrl: ""   // Link a una lista de regalos de una tienda (opcional)
   },
 
   /* ---------- 11. FOTOS DE LOS INVITADOS ---------- */
@@ -120,7 +119,7 @@ window.BODA = {
 
   /* ---------- 13. PREGUNTAS FRECUENTES ---------- */
   preguntas: [
-    { p: "¿Hay estacionamiento?", r: "Sí, el salón cuenta con estacionamiento gratuito." },
+    { p: "¿Hay estacionamiento?", r: "Sí, el salón cuenta con estacionamiento." },
     { p: "¿Hasta cuándo puedo confirmar?", r: "Hasta el 5 de enero de 2027. Necesitamos saberlo para organizar las mesas." },
     { p: "Tengo una dieta especial, ¿qué hago?", r: "No te preocupes: ya tenemos identificada la dieta de cada invitado y la vamos a tener en cuenta." }
   ],

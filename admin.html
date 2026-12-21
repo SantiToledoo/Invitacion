@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="styles.css?v=__VERSION__">
   <style>
     body { padding: 0; font-size: 17px; }
-    .panel { max-width: 760px; margin: 0 auto; padding: 24px 14px 60px; }
+    .panel { max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; }
+    #v-login, #v-sin { max-width: 480px; margin-left: auto; margin-right: auto; }
     .panel h2 { text-align: center; margin-bottom: 6px; }
     .sub { text-align: center; color: var(--texto-suave); margin: 0 0 20px; }
     .caja { background: var(--blanco); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); margin-bottom: 18px; }
@@ -26,23 +27,31 @@
     .total span { font-size: .85rem; color: var(--texto-suave); }
     .total.grande { grid-column: 1 / -1; background: var(--acento); }
     .total.grande b, .total.grande span { color: #fff; }
-    .pestanas { display: flex; gap: 6px; margin-bottom: 14px; }
-    .pestanas button { flex: 1; border: 0; border-radius: 999px; padding: 12px 6px; font: 700 .95rem "Nunito Sans", sans-serif; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
+    .pestanas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 16px; }
+    @media (min-width: 640px) { .pestanas { grid-template-columns: repeat(4, 1fr); } }
+    .pestanas button { border: 0; border-radius: 999px; padding: 12px 6px; font: 700 .95rem "Nunito Sans", sans-serif; background: var(--fondo-suave); color: var(--texto); cursor: pointer; }
     .pestanas button.activa { background: var(--texto); color: #fff; }
     .filtros { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
     .filtros button { border: 2px solid #d9d4d6; background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 .9rem "Nunito Sans", sans-serif; cursor: pointer; }
     .filtros button.activa { border-color: var(--acento); background: #fbe9ed; color: var(--acento); }
-    .inv { background: var(--blanco); border-radius: 14px; padding: 14px 16px; box-shadow: var(--sombra); margin-bottom: 10px; }
+    .lista { display: grid; gap: 10px; }
+    .formulario-ancho { max-width: 640px; margin: 0 auto 22px; }
+    @media (min-width: 820px) { .lista { grid-template-columns: repeat(2, 1fr); } }
+    .inv { background: var(--blanco); border-radius: 14px; padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; }
+    .inv .acciones { margin-top: auto; padding-top: 10px; }
     .inv-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
     .inv-nombre { font-weight: 700; font-size: 1.1rem; }
     .inv-det { color: var(--texto-suave); font-size: .92rem; }
     .estado { border-radius: 999px; padding: 3px 12px; font-size: .82rem; font-weight: 700; white-space: nowrap; }
     .estado.Viene { background: #e3f3e6; color: #1e6b31; }
     .estado.No { background: #eeeaeb; color: #4d494b; }
-    .estado.Pendiente { background: #fdf0d8; color: #8a5a00; }
-    .acciones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .estado.Pendiente, .estado.Libre { background: #fdf0d8; color: #8a5a00; }
+    .estado.Reservado { background: var(--rosa-claro); color: var(--acento); }
+    .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sub-titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
+    .sub-titulo h3 { margin: 0; }
     .mini { padding: 8px 12px; min-height: 40px; font-size: .9rem; box-shadow: none; }
-    .resp { border-left: 4px solid var(--rosa, #e8a6b4); }
+    .resp { border-left: 4px solid var(--rosa); }
     .resp p { margin: 4px 0; font-size: .95rem; }
     .vacio { text-align: center; color: var(--texto-suave); padding: 24px 0; }
     .barra { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; }
@@ -82,6 +91,7 @@
       <div class="pestanas">
         <button data-p="invitados" class="activa">👥 Invitados</button>
         <button data-p="respuestas">💌 Respuestas</button>
+        <button data-p="regalos">🎁 Regalos</button>
         <button data-p="agregar">➕ Agregar</button>
       </div>
 
@@ -93,13 +103,31 @@
           <button data-f="Viene">✅ Vienen</button>
           <button data-f="No viene">❌ No vienen</button>
         </div>
-        <div id="lista-inv"></div>
+        <div id="lista-inv" class="lista"></div>
       </section>
 
-      <section id="p-respuestas" class="oculto"><div id="lista-resp"></div></section>
+      <section id="p-respuestas" class="oculto"><div id="lista-resp" class="lista"></div></section>
+
+      <section id="p-regalos" class="oculto">
+        <form id="f-regalo" class="caja formulario formulario-ancho">
+          <h3 style="margin-top:0">Agregar un regalo a la lista</h3>
+          <label for="g-nombre">Regalo</label>
+          <input id="g-nombre" type="text" placeholder="Ej: Juego de sábanas 2 plazas" required>
+          <label for="g-detalle">Detalle <small>(opcional: color, marca, medida...)</small></label>
+          <input id="g-detalle" type="text" placeholder="Ej: Algodón, color blanco o gris">
+          <label for="g-precio">Precio aproximado <small>(opcional)</small></label>
+          <input id="g-precio" type="text" placeholder="Ej: $45.000">
+          <label for="g-link">Link de ejemplo <small>(opcional: de una tienda)</small></label>
+          <input id="g-link" type="url" placeholder="https://...">
+          <button class="boton boton-grande boton-ancho" style="margin-top:20px" id="btn-regalo">🎁 Agregar a la lista</button>
+        </form>
+        <div class="sub-titulo"><h3>Lista de regalos</h3><span class="inv-det" id="regalos-cuenta"></span></div>
+        <div id="lista-regalos" class="lista"></div>
+        <p class="sub" style="margin-top:18px">También podés escribirlos directamente en la pestaña <b>Regalos</b> de la planilla.</p>
+      </section>
 
       <section id="p-agregar" class="oculto">
-        <form id="f-nuevo" class="caja formulario">
+        <form id="f-nuevo" class="caja formulario formulario-ancho">
           <label for="n-nombre">Nombre del invitado o familia</label>
           <input id="n-nombre" type="text" placeholder="Ej: Familia García" required>
           <label for="n-lugares">¿Cuántos lugares le reservás?</label>
@@ -179,7 +207,7 @@
         '<div class="total"><b>' + t.pendientes + '</b><span>⏳ pendientes</span></div>' +
         '<div class="total"><b>' + t.invitaciones + '</b><span>📨 invitaciones</span></div>';
       $("btn-planilla").href = datos.planilla;
-      pintarInvitados(); pintarRespuestas();
+      pintarInvitados(); pintarRespuestas(); pintarRegalos();
     }
 
     function pintarInvitados() {
@@ -216,6 +244,23 @@
       }).join("") : '<p class="vacio">Todavía no llegó ninguna respuesta.</p>';
     }
 
+    function pintarRegalos() {
+      var l = datos.regalos || [], res = l.filter(function (g) { return g.reservado; }).length;
+      $("regalos-cuenta").textContent = l.length ? res + " de " + l.length + " elegidos" : "";
+      $("lista-regalos").innerHTML = l.length ? l.map(function (g) {
+        return '<div class="inv"><div class="inv-top"><div><div class="inv-nombre">' + esc(g.nombre) + '</div>' +
+          '<div class="inv-det">' + [g.detalle, g.precio].filter(Boolean).map(esc).join(" · ") + '</div>' +
+          (g.reservado ? '<div class="inv-det">🎁 Lo regala: <b>' + esc(g.reservadoPor) + '</b>' + (g.fecha ? ' · ' + esc(g.fecha) : '') + '</div>' : '') +
+          '</div><span class="estado ' + (g.reservado ? "Reservado" : "Libre") + '">' + (g.reservado ? "Reservado" : "Disponible") + '</span></div>' +
+          '<div class="acciones">' +
+          (/^https?:\/\//i.test(g.link || "") ? '<a class="boton secundario mini" target="_blank" rel="noopener" href="' + esc(g.link) + '">🔗 Ver</a>' : '') +
+          '<button class="boton secundario mini" data-g-editar="' + esc(g.id) + '">✏️ Editar</button>' +
+          (g.reservado ? '<button class="boton secundario mini" data-g-liberar="' + esc(g.id) + '">🔓 Liberar</button>' : '') +
+          '<button class="boton secundario mini" data-g-borrar="' + esc(g.id) + '">🗑️</button>' +
+          '</div></div>';
+      }).join("") : '<p class="vacio">Todavía no hay regalos en la lista. Agregá el primero arriba ☝️</p>';
+    }
+
     function buscarInv(c) { return datos.invitados.filter(function (i) { return i.codigo === c; })[0]; }
 
     /* ---- Eventos ---- */
@@ -236,7 +281,7 @@
     document.querySelector(".pestanas").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       [].forEach.call(this.children, function (x) { x.classList.toggle("activa", x === b); });
-      ["invitados", "respuestas", "agregar"].forEach(function (p) { $("p-" + p).classList.toggle("oculto", p !== b.dataset.p); });
+      ["invitados", "respuestas", "regalos", "agregar"].forEach(function (p) { $("p-" + p).classList.toggle("oculto", p !== b.dataset.p); });
     };
     $("lista-inv").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
@@ -262,6 +307,43 @@
         });
       }
     };
+    function accionRegalo(d, ok) {
+      cargando(true);
+      return api(d).then(function (r) {
+        if (!r.ok) { cargando(false); alert(r.mensaje || r.error); return false; }
+        aviso(ok); return cargar().then(function () { return true; });
+      }).catch(function () { cargando(false); alert("No se pudo conectar. Probá de nuevo."); return false; });
+    }
+    $("lista-regalos").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      var id = b.dataset.gEditar || b.dataset.gLiberar || b.dataset.gBorrar;
+      var g = (datos.regalos || []).filter(function (x) { return x.id === id; })[0]; if (!g) return;
+      if (b.dataset.gEditar) {
+        var n = prompt("Regalo:", g.nombre); if (n === null) return;
+        var d = prompt("Detalle:", g.detalle || ""); if (d === null) return;
+        var p = prompt("Precio aproximado:", g.precio || ""); if (p === null) return;
+        var l = prompt("Link de ejemplo (https://...):", g.link || ""); if (l === null) return;
+        accionRegalo({ accion: "admin_regalo_editar", id: id, nombre: n, detalle: d, precio: p, link: l }, "✅ Guardado");
+      }
+      if (b.dataset.gLiberar && confirm("¿Liberar “" + g.nombre + "”? Va a volver a estar disponible para todos.")) {
+        accionRegalo({ accion: "admin_regalo_liberar", id: id }, "🔓 Liberado");
+      }
+      if (b.dataset.gBorrar && confirm("¿Borrar “" + g.nombre + "” de la lista?")) {
+        accionRegalo({ accion: "admin_regalo_borrar", id: id }, "🗑️ Borrado");
+      }
+    };
+    $("f-regalo").onsubmit = function (e) {
+      e.preventDefault();
+      var nombre = $("g-nombre").value.trim(); if (!nombre) return;
+      var btn = $("btn-regalo"); btn.disabled = true; btn.textContent = "⏳ Agregando...";
+      accionRegalo({ accion: "admin_regalo_crear", nombre: nombre, detalle: $("g-detalle").value.trim(),
+                     precio: $("g-precio").value.trim(), link: $("g-link").value.trim() }, "🎁 Agregado a la lista")
+        .then(function (ok) {
+          btn.disabled = false; btn.textContent = "🎁 Agregar a la lista";
+          if (ok) ["g-nombre", "g-detalle", "g-precio", "g-link"].forEach(function (i) { $(i).value = ""; });
+        });
+    };
+
     $("f-nuevo").onsubmit = function (e) {
       e.preventDefault();
       var nuevo = { nombre: $("n-nombre").value.trim(), lugares: $("n-lugares").value, telefono: $("n-tel").value.trim() };

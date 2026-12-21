@@ -7,6 +7,8 @@
  *  La planilla tiene estas pestañas (se crean solas):
  *   - Invitados       → tu lista: nombre, lugares, teléfono. Cada uno recibe un código
  *                       y su estado (Pendiente / Viene / No viene) se actualiza solo.
+ *   - Regalos         → la lista de regalos. Los invitados marcan "Lo regalo yo"
+ *                       y queda reservado para que nadie lo repita.
  *   - Confirmaciones  → historial de todas las respuestas que llegan.
  *   - Resumen         → totales: cuántas personas vienen, pendientes, etc.
  *   - Ajustes         → la clave del panel de los novios.
@@ -25,16 +27,20 @@
  *   ✏️ Editar > Versión: "Nueva versión" > Implementar. (La URL /exec no cambia.)
  */
 
-var VERSION = "2.1";
+var VERSION = "2.2";
 
 var H_INVITADOS = "Invitados";
 var H_CONFIRMACIONES = "Confirmaciones";
 var H_RESUMEN = "Resumen";
 var H_AJUSTES = "Ajustes";
+var H_REGALOS = "Regalos";
 
 var COL_INV = ["Código", "Nombre", "Lugares", "Teléfono", "Estado", "Personas confirmadas", "Última respuesta", "Notas"];
 var COL_CONF = ["Fecha", "Código", "Invitación", "Lugares reservados", "Nombre", "¿Asiste?", "Personas",
                 "Acompañantes", "Comida especial", "Canción", "Mensaje"];
+
+var COL_REG = ["ID", "Regalo", "Detalle", "Precio aprox.", "Link", "Estado", "Reservado por", "Fecha", "Código invitado", "Token (no tocar)"];
+var REG_LIBRE = "Disponible", REG_RESERVADO = "Reservado";
 
 var ESTADO_PENDIENTE = "Pendiente", ESTADO_VIENE = "Viene", ESTADO_NO = "No viene";
 
@@ -67,6 +73,13 @@ function procesar_(d) {
       case "estado":        actualizarResumen_(); return { ok: true, version: VERSION };
       case "invitacion":    return accionInvitacion_(d);
       case "confirmar":     return accionConfirmar_(d);
+      case "regalos":       return accionRegalos_();
+      case "reservar_regalo": return accionReservarRegalo_(d);
+      case "cancelar_regalo": return accionCancelarRegalo_(d);
+      case "admin_regalo_crear":   return conClave_(d, accionAdminRegaloCrear_);
+      case "admin_regalo_editar":  return conClave_(d, accionAdminRegaloEditar_);
+      case "admin_regalo_borrar":  return conClave_(d, accionAdminRegaloBorrar_);
+      case "admin_regalo_liberar": return conClave_(d, accionAdminRegaloLiberar_);
       case "admin_datos":   return conClave_(d, accionAdminDatos_);
       case "admin_crear":   return conClave_(d, accionAdminCrear_);
       case "admin_editar":  return conClave_(d, accionAdminEditar_);
@@ -155,8 +168,14 @@ function accionAdminDatos_() {
     else if (i.estado === ESTADO_NO) t.noVienen++;
     else { t.pendientes++; t.personasPendientes += i.lugares; }
   });
+  completarRegalos_();
+  var regalos = leerRegalos_().map(function (g) {
+    return { id: g.id, nombre: g.nombre, detalle: g.detalle, precio: g.precio, link: g.link,
+             reservado: g.reservado, reservadoPor: g.reservadoPor, fecha: fechaTexto_(g.fecha) };
+  });
   var urlHoja = SpreadsheetApp.getActiveSpreadsheet().getUrl();
-  return { ok: true, version: VERSION, totales: t, invitados: invitados, confirmaciones: confirmaciones, planilla: urlHoja };
+  return { ok: true, version: VERSION, totales: t, invitados: invitados, confirmaciones: confirmaciones,
+           regalos: regalos, planilla: urlHoja };
 }
 
 function accionAdminCrear_(d) {
@@ -182,6 +201,124 @@ function accionAdminBorrar_(d) {
   if (!inv) return { ok: false, mensaje: "No encontré ese invitado." };
   hoja_(H_INVITADOS).deleteRow(inv.fila);
   return { ok: true };
+}
+
+/* ======================= REGALOS ======================= */
+
+/** Lista pública: no muestra quién reservó cada regalo. */
+function accionRegalos_() {
+  completarRegalos_();
+  var lista = leerRegalos_().map(function (g) {
+    return { id: g.id, nombre: g.nombre, detalle: g.detalle, precio: g.precio, link: g.link, reservado: g.reservado };
+  });
+  return { ok: true, regalos: lista };
+}
+
+function accionReservarRegalo_(d) {
+  var g = buscarRegalo_(d.id);
+  if (!g) return { ok: false, error: "Ese regalo ya no está en la lista." };
+  if (g.reservado) return { ok: false, error: "¡Alguien ya eligió este regalo! Elegí otro de la lista 💝" };
+  var nombre = limpiar_(d.nombre, 120);
+  if (!nombre) return { ok: false, error: "Escribí tu nombre para reservarlo." };
+  var token = Utilities.getUuid();
+  hoja_(H_REGALOS).getRange(g.fila, 6, 1, 5).setValues([[REG_RESERVADO, seguro_(nombre), new Date(),
+    seguro_(limpiar_(d.codigo, 20).toUpperCase()), token]]);
+  actualizarResumen_();
+  return { ok: true, token: token };
+}
+
+/** El invitado que reservó puede liberar su regalo (con el código secreto que guardó su celular). */
+function accionCancelarRegalo_(d) {
+  var g = buscarRegalo_(d.id);
+  if (!g || !g.reservado) return { ok: true };
+  if (!d.token || String(d.token) !== g.token) return { ok: false, error: "Solo quien lo reservó puede liberarlo. Escribile a los novios." };
+  liberarRegalo_(g);
+  return { ok: true };
+}
+
+function accionAdminRegaloCrear_(d) {
+  var nombre = limpiar_(d.nombre, 120);
+  if (!nombre) return { ok: false, mensaje: "Escribí el nombre del regalo." };
+  completarRegalos_();
+  var id = nuevoIdRegalo_();
+  hoja_(H_REGALOS).appendRow([id, seguro_(nombre), seguro_(limpiar_(d.detalle, 300)), seguro_(limpiar_(d.precio, 40)),
+                              linkSeguro_(d.link), REG_LIBRE, "", "", "", ""]);
+  actualizarResumen_();
+  return { ok: true, id: id };
+}
+
+function accionAdminRegaloEditar_(d) {
+  var g = buscarRegalo_(d.id);
+  if (!g) return { ok: false, mensaje: "No encontré ese regalo." };
+  hoja_(H_REGALOS).getRange(g.fila, 2, 1, 4).setValues([[
+    seguro_(limpiar_(d.nombre, 120) || g.nombre), seguro_(limpiar_(d.detalle, 300)), seguro_(limpiar_(d.precio, 40)), linkSeguro_(d.link)
+  ]]);
+  return { ok: true };
+}
+
+function accionAdminRegaloBorrar_(d) {
+  var g = buscarRegalo_(d.id);
+  if (!g) return { ok: false, mensaje: "No encontré ese regalo." };
+  hoja_(H_REGALOS).deleteRow(g.fila);
+  actualizarResumen_();
+  return { ok: true };
+}
+
+function accionAdminRegaloLiberar_(d) {
+  var g = buscarRegalo_(d.id);
+  if (!g) return { ok: false, mensaje: "No encontré ese regalo." };
+  liberarRegalo_(g);
+  return { ok: true };
+}
+
+function liberarRegalo_(g) {
+  hoja_(H_REGALOS).getRange(g.fila, 6, 1, 5).setValues([[REG_LIBRE, "", "", "", ""]]);
+  actualizarResumen_();
+}
+
+function leerRegalos_() {
+  var h = hoja_(H_REGALOS), n = h.getLastRow() - 1;
+  if (n <= 0) return [];
+  return h.getRange(2, 1, n, COL_REG.length).getValues().map(function (r, i) {
+    return { fila: i + 2, id: String(r[0]).trim().toUpperCase(), nombre: String(r[1]).trim(), detalle: String(r[2] || ""),
+             precio: precioTexto_(r[3]), link: linkSeguro_(r[4]), reservado: r[5] === REG_RESERVADO,
+             reservadoPor: String(r[6] || ""), fecha: r[7], codigo: String(r[8] || ""), token: String(r[9] || "") };
+  }).filter(function (g) { return g.nombre; });
+}
+
+function buscarRegalo_(id) {
+  id = String(id || "").trim().toUpperCase();
+  if (!id) return null;
+  var lista = leerRegalos_();
+  for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i];
+  return null;
+}
+
+/** Si escribiste regalos a mano en la pestaña "Regalos", les asigna ID y estado. */
+function completarRegalos_() {
+  var h = hoja_(H_REGALOS);
+  leerRegalos_().forEach(function (g) {
+    var fila = h.getRange(g.fila, 1, 1, 6).getValues()[0];
+    if (!String(fila[0]).trim()) h.getRange(g.fila, 1).setValue(nuevoIdRegalo_());
+    if (fila[5] !== REG_LIBRE && fila[5] !== REG_RESERVADO) h.getRange(g.fila, 6).setValue(REG_LIBRE);
+  });
+}
+
+function nuevoIdRegalo_() {
+  var max = 0;
+  leerRegalos_().forEach(function (g) { var n = parseInt(String(g.id).replace(/\D/g, ""), 10); if (n > max) max = n; });
+  return "R" + (max + 1);
+}
+
+function precioTexto_(v) {
+  if (typeof v === "number") return "$" + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  var t = String(v || "").trim();
+  return /^\d+$/.test(t) ? precioTexto_(Number(t)) : t;
+}
+
+function linkSeguro_(v) {
+  var t = String(v || "").trim();
+  return /^https?:\/\//i.test(t) ? t.slice(0, 500) : "";
 }
 
 /* ======================= PLANILLA ======================= */
@@ -213,6 +350,15 @@ function prepararPlanilla_() {
 
   if (!libro.getSheetByName(H_RESUMEN)) libro.insertSheet(H_RESUMEN, 1);
 
+  var hr = libro.getSheetByName(H_REGALOS);
+  if (!hr) {
+    hr = libro.insertSheet(H_REGALOS, 2);
+    titulos_(hr, COL_REG, "#f3d6dc");
+    hr.getRange("F2:F").setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInList([REG_LIBRE, REG_RESERVADO], true).build());
+    hr.setColumnWidth(2, 220); hr.setColumnWidth(3, 260);
+  }
+
   if (!libro.getSheetByName(H_AJUSTES)) {
     var a = libro.insertSheet(H_AJUSTES);
     a.getRange("A1:B1").setValues([["Ajuste", "Valor"]]).setFontWeight("bold");
@@ -231,24 +377,26 @@ function actualizarResumen_() {
     else if (i.estado === ESTADO_NO) t.noVienen++;
     else t.pendientes++;
   });
+  var regalos = leerRegalos_(), regalosReservados = regalos.filter(function (g) { return g.reservado; }).length;
   var hc = hoja_(H_CONFIRMACIONES), n = hc.getLastRow() - 1, sinCodigo = 0;
   if (n > 0) hc.getRange(2, 2, n, 1).getValues().forEach(function (r) { if (!String(r[0]).trim()) sinCodigo++; });
 
   var r = hoja_(H_RESUMEN);
   r.clear();
   r.getRange("A1").setValue("Resumen").setFontWeight("bold").setFontSize(14);
-  r.getRange("A2:B8").setValues([
+  r.getRange("A2:B9").setValues([
     ["Personas que vienen", t.personas],
     ["Invitaciones que confirmaron que vienen", t.vienen],
     ["Invitaciones que no vienen", t.noVienen],
     ["Invitaciones pendientes", t.pendientes],
     ["Lugares reservados (total)", t.lugares],
     ["Total de invitaciones", t.total],
-    ["Respuestas por link general (sin código)", sinCodigo]
+    ["Respuestas por link general (sin código)", sinCodigo],
+    ["Regalos elegidos", regalosReservados + " de " + regalos.length]
   ]);
-  r.getRange("A2:A8").setFontWeight("bold");
+  r.getRange("A2:A9").setFontWeight("bold");
   r.getRange("B2").setFontSize(18).setFontColor("#7b1e2e").setFontWeight("bold");
-  r.getRange("A10").setValue("Se actualiza solo con cada respuesta y cada vez que abrís el panel.").setFontColor("#6e6a6c");
+  r.getRange("A11").setValue("Se actualiza solo con cada respuesta y cada vez que abrís el panel.").setFontColor("#6e6a6c");
   r.setColumnWidth(1, 330);
 }
 

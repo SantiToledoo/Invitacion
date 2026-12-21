@@ -17,10 +17,10 @@ Está pensada para que **cualquier invitado la pueda usar**, aunque casi no use 
 | ✅ **Confirmar asistencia** | Formulario simple: nombre, “Sí / No” con botones grandes, cuántas personas (botones + y −), comida especial (vegetariano, sin TACC…), canción para la fiesta y mensaje. **Respeta los lugares reservados para cada invitado.** |
 | 📷 **Galería** | Fotos en grilla; al tocar se ven grandes y se pueden pasar deslizando. |
 | 🎬 **Videos** | De YouTube o archivos propios. |
-| 🎁 **Regalos** | Alias y CBU con botón **“Copiar”**, y link a lista de regalos. |
+| 🎁 **Regalos** | **Lista de regalos**: cada invitado toca “Lo regalo yo” y queda reservado a su nombre para que nadie lo repita (puede liberarlo si cambia de idea). Además, alias con botón **“Copiar”**, titular y un aviso para que verifiquen los datos antes de transferir. |
 | 📸 **Compartí tus fotos** | Botón para que los invitados suban sus fotos a un álbum compartido + hashtag. |
 | 🏨 **Alojamiento** | Hoteles recomendados (opcional). |
-| ❓ **Preguntas frecuentes** | Niños, estacionamiento, dietas, etc. |
+| ❓ **Preguntas frecuentes** | Estacionamiento, dietas, etc. |
 | 💬 **Contacto** | Botones de WhatsApp de los novios. |
 | 🎵 **Música** | Música de fondo opcional con botón para pausar. |
 
@@ -61,8 +61,9 @@ Creá un álbum compartido en **Google Fotos** (o una carpeta de Google Drive co
 ```
 GitHub (este repositorio)                 Google Sheets (tu planilla)
 ├─ la invitación (index.html)   ──────▶   ├─ Invitados       ← tu lista, con el estado de cada uno
-├─ el panel (admin.html)        ◀──────   ├─ Confirmaciones  ← historial de respuestas
-└─ backend/Codigo.gs  ── se pega en ──▶   ├─ Resumen         ← totales automáticos
+├─ el panel (admin.html)        ◀──────   ├─ Resumen         ← totales automáticos
+└─ backend/Codigo.gs  ── se pega en ──▶   ├─ Regalos         ← lista de regalos y quién eligió cada uno
+                                          ├─ Confirmaciones  ← historial de respuestas
                                           └─ Ajustes         ← clave del panel
 ```
 
@@ -77,7 +78,7 @@ GitHub (este repositorio)                 Google Sheets (tu planilla)
    *Ejecutar como:* **Yo** · *Quién tiene acceso:* **Cualquier persona** → **Implementar**.
 5. Aceptá los permisos (si aparece “Google no verificó esta app”: *Configuración avanzada → Ir a…*).
 6. Copiá la **URL de la aplicación web** (termina en `/exec`) y pegala en `config.js` → `urlPlanilla`.
-7. Abrí la URL una vez en el navegador: se crean solas las pestañas **Invitados, Resumen, Confirmaciones y Ajustes**.
+7. Abrí la URL una vez en el navegador: se crean solas las pestañas **Invitados, Resumen, Regalos, Confirmaciones y Ajustes**.
 8. En **Ajustes**, celda **B2**, escribí la **clave** para el panel.
 
 ### Actualizar el backend (si cambia `backend/Codigo.gs` en GitHub)
@@ -90,7 +91,10 @@ Pegá el código nuevo, guardá y andá a **Implementar → Gestionar implementa
 - 👥 Lista de invitados con su estado, buscador y filtros.
 - ➕ Crear invitaciones: nombre + lugares → link personal → **Enviar por WhatsApp**.
 - 💌 Todas las respuestas: acompañantes, canciones y mensajes.
+- 🎁 Lista de regalos: agregar (nombre, detalle, precio, link de ejemplo), editar, borrar y ver **quién eligió cada uno**. Si alguien se equivocó, tocá 🔓 **Liberar** y vuelve a estar disponible. También podés escribirlos directo en la pestaña **Regalos** de la planilla (los invitados nunca ven quién eligió qué).
 - También podés escribir nombres directo en la pestaña **Invitados** de la planilla: al tocar 🔄 Actualizar en el panel se les asigna un código.
+
+Para mostrar u ocultar la lista en la invitación: `config.js` → `regalos.listaRegalos` (`true` / `false`). Los datos de transferencia están en `regalos.cuentas`.
 
 **Seguridad:** cada invitado tiene un código propio y no puede confirmar más lugares de los reservados (lo controla la planilla, no el celular). El panel pide clave. Si alguien escribe una fórmula en el formulario, se guarda como texto.
 

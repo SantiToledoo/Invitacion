@@ -51,7 +51,7 @@
   document.title = "¡Nos casamos! " + nombres;
   $("sello").textContent = B.iniciales || "♥";
   $("sobre-nombres").textContent = nombres;
-  $("titulo-nombres").innerHTML = esc(B.novio1) + "<br>&amp;<br>" + esc(B.novio2);
+  $("titulo-nombres").innerHTML = '<span>' + esc(B.novio1) + '</span> <span class="y">&amp;</span> <span>' + esc(B.novio2) + '</span>';
   $("fecha-texto").textContent = B.fechaTexto || "";
   $("pie-nombres").textContent = nombres;
   $("pie-fecha").textContent = B.fechaTexto || "";
@@ -219,24 +219,122 @@
 
   /* ---------- Regalos ---------- */
   var R = B.regalos || {};
-  if (R.texto || (R.cuentas && R.cuentas.length) || R.listaUrl) {
+  var hayCuentas = R.cuentas && R.cuentas.length;
+  var usaLista = !!(R.listaRegalos && conf.urlPlanilla);
+  if (R.texto || hayCuentas || R.listaUrl || usaLista) {
     $("regalos-texto").textContent = R.texto || "";
-    if (R.cuentas && R.cuentas.length) {
+    if (hayCuentas) {
       $("cuentas").innerHTML = R.cuentas.map(function (c) {
         var fila = function (et, val, copiable) {
           if (!val) return "";
           return '<div class="dato"><div><b>' + et + '</b><code>' + esc(val) + '</code></div>' +
             (copiable ? '<button class="btn-copiar" data-copiar="' + esc(val) + '">📋 Copiar</button>' : "") + '</div>';
         };
-        return '<div class="cuenta-banco">' + fila("Titular", c.titular) + fila("Banco", c.banco) + fila("Alias", c.alias, true) + fila("CBU / CVU", c.cbu, true) + '</div>';
-      }).join("");
-      $("btn-ver-cuentas").onclick = function () {
-        var c = $("cuentas"); c.classList.toggle("oculto");
-        this.textContent = c.classList.contains("oculto") ? "Ver datos bancarios" : "Ocultar datos bancarios";
-      };
-    } else $("btn-ver-cuentas").classList.add("oculto");
-    if (R.listaUrl) $("regalos-lista").innerHTML = '<p><a class="boton secundario" target="_blank" rel="noopener" href="' + esc(R.listaUrl) + '">🛍️ Ver lista de regalos</a></p>';
+        return '<div class="cuenta-banco">' + fila("Alias", c.alias, true) + fila("Titular", c.titular) +
+          fila("Banco", c.banco) + fila("CBU / CVU", c.cbu, true) + '</div>';
+      }).join("") + (R.aviso ? '<p class="aviso-datos">⚠️ ' + esc(R.aviso) + '</p>' : "");
+      $("transferencia").classList.remove("oculto");
+    }
+    if (R.listaUrl) $("regalos-lista").innerHTML = '<p><a class="boton secundario" target="_blank" rel="noopener" href="' + esc(R.listaUrl) + '">🛍️ Ver lista de regalos de la tienda</a></p>';
+    if (usaLista) cargarRegalos();
   } else ocultarSeccion("regalos");
+
+  /* Lista de regalos: los invitados reservan uno para que no se repita. */
+  var regalos = [], regaloElegido = null;
+  function misRegalos() { try { return JSON.parse(lsGet("regalos-mios") || "{}"); } catch (e) { return {}; } }
+  function guardarMisRegalos(m) { lsSet("regalos-mios", JSON.stringify(m)); }
+
+  function cargarRegalos() {
+    return api({ accion: "regalos" }).then(function (r) {
+      if (!r.ok) return;
+      regalos = r.regalos || [];
+      pintarRegalos();
+    }).catch(function () {});
+  }
+
+  function pintarRegalos() {
+    var caja = $("lista-regalos-caja");
+    caja.classList.toggle("oculto", !regalos.length);
+    if (!regalos.length) return;
+    var mios = misRegalos();
+    var orden = regalos.slice().sort(function (a, b) {
+      var pa = mios[a.id] ? 0 : a.reservado ? 2 : 1, pb = mios[b.id] ? 0 : b.reservado ? 2 : 1;
+      return pa - pb;
+    });
+    $("lista-regalos").innerHTML = orden.map(function (g) {
+      var mio = g.reservado && mios[g.id];
+      var pie;
+      if (mio) pie = '<p class="regalo-estado mio">✅ Lo vas a regalar vos</p>' +
+        '<button class="boton secundario boton-ancho" data-cancelar-regalo="' + esc(g.id) + '">Ya no lo regalo</button>';
+      else if (g.reservado) pie = '<p class="regalo-estado">💝 Ya lo eligió alguien</p>';
+      else pie = '<button class="boton boton-ancho" data-reservar="' + esc(g.id) + '">🎁 Lo regalo yo</button>';
+      var link = /^https?:\/\//i.test(g.link || "") ? g.link : "";
+      return '<article class="regalo' + (g.reservado && !mio ? ' reservado' : '') + (mio ? ' mio' : '') + '">' +
+        '<h4>' + esc(g.nombre) + '</h4>' +
+        (g.detalle ? '<p class="regalo-detalle">' + esc(g.detalle) + '</p>' : '') +
+        (g.precio ? '<p class="regalo-precio">' + esc(g.precio) + '</p>' : '') +
+        (link ? '<a class="regalo-link" target="_blank" rel="noopener" href="' + esc(link) + '">🔗 Ver ejemplo</a>' : '') +
+        '<div class="regalo-pie">' + pie + '</div></article>';
+    }).join("");
+  }
+
+  function abrirModalRegalo(g) {
+    regaloElegido = g;
+    $("modal-regalo-nombre").textContent = g.nombre;
+    $("r-nombre").value = $("f-nombre").value || invitado || "";
+    $("error-regalo").classList.add("oculto");
+    $("modal-regalo").classList.remove("oculto");
+    document.body.classList.add("bloqueado");
+    setTimeout(function () { $("r-nombre").focus(); }, 50);
+  }
+  function cerrarModalRegalo() {
+    $("modal-regalo").classList.add("oculto");
+    document.body.classList.remove("bloqueado");
+    regaloElegido = null;
+  }
+  $("cancelar-modal").onclick = cerrarModalRegalo;
+  $("modal-regalo").addEventListener("click", function (e) { if (e.target.id === "modal-regalo") cerrarModalRegalo(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && regaloElegido) cerrarModalRegalo(); });
+
+  $("lista-regalos").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.reservar) {
+      var g = regalos.filter(function (x) { return x.id === b.dataset.reservar; })[0];
+      if (g) abrirModalRegalo(g);
+    }
+    if (b.dataset.cancelarRegalo) {
+      var id = b.dataset.cancelarRegalo, mios = misRegalos();
+      if (!confirm("¿Querés liberar este regalo para que lo pueda elegir otra persona?")) return;
+      b.disabled = true;
+      api({ accion: "cancelar_regalo", id: id, token: mios[id] }).then(function (r) {
+        if (!r.ok) { alert(r.error || "No se pudo liberar."); b.disabled = false; return; }
+        delete mios[id]; guardarMisRegalos(mios);
+        aviso("Listo, el regalo quedó libre");
+        cargarRegalos();
+      }).catch(function () { b.disabled = false; aviso("Sin conexión. Probá de nuevo."); });
+    }
+  });
+
+  $("form-regalo").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!regaloElegido) return;
+    var nombre = $("r-nombre").value.trim(), err = $("error-regalo"), btn = $("btn-reservar");
+    if (!nombre) { err.textContent = "👆 Escribí tu nombre."; err.classList.remove("oculto"); $("r-nombre").focus(); return; }
+    btn.disabled = true; btn.textContent = "⏳ Reservando...";
+    var id = regaloElegido.id;
+    api({ accion: "reservar_regalo", id: id, nombre: nombre, codigo: codigo }).then(function (r) {
+      btn.disabled = false; btn.textContent = "✅ Sí, lo regalo yo";
+      if (!r.ok) { cerrarModalRegalo(); aviso("⚠️ " + (r.error || "No se pudo reservar. Probá de nuevo.")); cargarRegalos(); return; }
+      var mios = misRegalos(); mios[id] = r.token; guardarMisRegalos(mios);
+      cerrarModalRegalo();
+      aviso("🎁 ¡Gracias! El regalo quedó reservado a tu nombre");
+      lanzarConfeti();
+      cargarRegalos();
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = "✅ Sí, lo regalo yo";
+      err.textContent = "⚠️ Sin conexión. Probá de nuevo en un ratito."; err.classList.remove("oculto");
+    });
+  });
 
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-copiar]"); if (!b) return;
@@ -254,7 +352,8 @@
   var FI = B.fotosInvitados || {};
   $("hashtag").textContent = B.hashtag || "";
   if (FI.url || B.hashtag) {
-    $("fotos-invitados-texto").textContent = FI.texto || "";
+    $("fotos-invitados-texto").textContent = FI.url ? (FI.texto || "")
+      : "¡Queremos ver la fiesta desde tus ojos! Compartí tus fotos y videos del casamiento con nuestro hashtag.";
     if (FI.url) $("btn-subir-fotos").href = FI.url; else $("btn-subir-fotos").classList.add("oculto");
   } else ocultarSeccion("fotos-invitados");
 

@@ -23,7 +23,7 @@
       <p class="sobre-para" id="sobre-para">Tenés una invitación especial</p>
       <div class="sello" id="sello">S&amp;M</div>
       <p class="sobre-nombres" id="sobre-nombres"></p>
-      <span class="boton boton-grande pulso">💌 Tocá aquí para abrir</span>
+      <span class="boton boton-grande pulso">💌 Abrir invitación</span>
     </div>
   </div>
 
@@ -167,8 +167,17 @@
       <h2>Regalos</h2>
       <p class="icono-grande">🎁</p>
       <p id="regalos-texto"></p>
-      <button class="boton" id="btn-ver-cuentas">Ver datos bancarios</button>
-      <div id="cuentas" class="oculto"></div>
+
+      <div id="lista-regalos-caja" class="bloque-regalos oculto">
+        <h3>Nuestra lista de regalos</h3>
+        <p class="ayuda">Elegí un regalo y tocá <b>“Lo regalo yo”</b>: queda reservado a tu nombre para que nadie lo repita.</p>
+        <div id="lista-regalos" class="grilla-regalos"></div>
+      </div>
+
+      <div id="transferencia" class="bloque-regalos oculto">
+        <h3>¿Preferís hacer una transferencia?</h3>
+        <div id="cuentas"></div>
+      </div>
       <div id="regalos-lista"></div>
     </section>
 
@@ -203,7 +212,7 @@
     <footer class="pie">
       <p class="pie-nombres" id="pie-nombres"></p>
       <p id="pie-fecha"></p>
-      <p>¡Te esperamos! 💛</p>
+      <p>¡Te esperamos! 🤍</p>
     </footer>
   </main>
 
@@ -213,6 +222,20 @@
     <button class="visor-nav izq" id="visor-ant" aria-label="Anterior">‹</button>
     <img id="visor-img" alt="">
     <button class="visor-nav der" id="visor-sig" aria-label="Siguiente">›</button>
+  </div>
+
+  <!-- RESERVAR REGALO -->
+  <div id="modal-regalo" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <form id="form-regalo" class="modal-caja formulario" novalidate>
+      <p class="icono-grande">🎁</p>
+      <h3 id="modal-titulo">Reservar regalo</h3>
+      <p class="modal-regalo-nombre" id="modal-regalo-nombre"></p>
+      <label for="r-nombre">Tu nombre</label>
+      <input id="r-nombre" type="text" autocomplete="name" placeholder="Ej: Ana García">
+      <p class="error oculto" id="error-regalo"></p>
+      <button type="submit" class="boton boton-grande boton-ancho" id="btn-reservar">✅ Sí, lo regalo yo</button>
+      <button type="button" class="boton secundario boton-ancho" id="cancelar-modal">Volver</button>
+    </form>
   </div>
 
   <!-- AVISO -->
