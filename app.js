@@ -298,12 +298,6 @@
     li.innerHTML = "🎟️ Reservamos <b>" + maxLugares + (maxLugares === 1 ? " lugar" : " lugares") + "</b> para vos";
     li.classList.remove("oculto");
     cantidad = maxLugares; pintarCantidad();
-  if (invitado) aplicarInvitado(invitado, maxLugares);
-  if (codigo && conf.urlPlanilla) {
-    api({ accion: "invitacion", codigo: codigo }).then(function (r) {
-      if (r.ok) aplicarInvitado(r.nombre, r.lugares);
-    }).catch(function () {});
-  }
   }
   if (!conf.preguntarComida) $("bloque-comida").classList.add("oculto");
   if (!conf.preguntarCancion) $("bloque-cancion").classList.add("oculto");
