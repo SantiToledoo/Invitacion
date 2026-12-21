@@ -89,7 +89,7 @@ window.BODA = {
     // Si lo dejás vacío, las confirmaciones se envían por WhatsApp.
     urlPlanilla: "",
     // WhatsApp que recibe las confirmaciones: código de país + área sin 0 + número sin 15. Ej: 5491123456789
-    whatsapp: "5491100000000",
+    whatsapp: "5491158958374",
     // Máximo de lugares si el link NO trae una cantidad personalizada
     lugaresPorDefecto: 2,
     preguntarComida: false,   // cada invitado ya tiene su dieta registrada,
@@ -127,7 +127,6 @@ window.BODA = {
 
   /* ---------- 14. CONTACTO ---------- */
   contactos: [
-    { nombre: "Santi", whatsapp: "5491100000000" },
-    { nombre: "Sol", whatsapp: "5491100000000" }
+    { nombre: "Santi", whatsapp: "5491158958374" }
   ]
 };
