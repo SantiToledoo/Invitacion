@@ -265,8 +265,8 @@ select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-ri
 .persona.viene { border-left-color: var(--acento); }
 .persona.no-viene { border-left-color: #9a9597; }
 .persona.falta { border-color: #b3261e; box-shadow: 0 0 0 4px rgba(179,38,30,.15); }
-.persona legend { float: left; width: 100%; font-family: "Cormorant Garamond", serif; font-size: 1.45rem !important; color: var(--acento-oscuro); margin: 0 0 4px !important; }
-.persona legend + * { clear: both; }
+.persona legend { float: left; width: 100%; padding-right: 44px; box-sizing: border-box; font-family: "Cormorant Garamond", serif; font-size: 1.45rem !important; color: var(--acento-oscuro); margin: 0 0 4px !important; }
+.persona legend ~ * { clear: both; }
 .persona label { margin-top: 12px !important; font-size: 1rem !important; }
 .persona .pregunta { font-weight: 700; margin: 18px 0 8px; }
 .persona .opcion span { padding: 12px 8px; min-height: 52px; font-size: 1rem; }
