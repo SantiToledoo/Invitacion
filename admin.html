@@ -174,8 +174,14 @@
     }
     function linkDe(c) { return base + "?c=" + encodeURIComponent(c); }
     function mensajeDe(i) {
-      return "¡Hola " + i.nombre + "! 💌\n" + (B.novio1 || "") + " y " + (B.novio2 || "") +
-        " nos casamos y queremos que estés ahí. Tocá este link para ver la invitación y confirmar tu asistencia:\n\n" + linkDe(i.codigo);
+      var varios = Number(i.lugares) > 1;                                   // invitación para más de una persona
+      var limite = String(conf.fechaLimite || "").replace(/ de \d{4}$/, ""); // "15 de enero de 2027" → "15 de enero"
+      return "¡Hola! 💌\n" +
+        "Nos casamos y " + (varios ? "están invitados" : "estás invitado") + ". " +
+        (varios ? "Confirmen su" : "Confirmá tu") + " asistencia en este link:\n\n" + linkDe(i.codigo) + "\n\n" +
+        "Esta invitación es única, personal e intransferible. Los lugares asignados no podrán ser cedidos ni reemplazados por otras personas." +
+        (limite ? "\n\nLes pedimos confirmar su asistencia antes del " + limite + ". En caso de no poder asistir, deberán avisarnos dentro de ese plazo. " +
+          "Pasada esa fecha, se dará por hecho que no asistirán." : "");
     }
     function waDe(i) { return "https://wa.me/" + String(i.telefono || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(mensajeDe(i)); }
     function copiar(t) {
