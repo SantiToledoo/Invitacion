@@ -290,6 +290,9 @@ select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-ri
 .aviso-limite p { margin: 0 0 14px; font-size: 1.12rem; }
 .limite-destacado { display: table; margin: 0 auto 14px; padding: 10px 22px; font-size: 1.15rem; color: var(--acento-oscuro); background: var(--blanco); border: 2px solid var(--acento); border-radius: 22px; text-wrap: balance; }
 @media (max-width: 480px) { .limite-destacado { padding: 10px 14px; font-size: 1rem; } }
+.formulario.esperando { display: none; }
+.cargando-inv { font-size: 1.15rem; font-weight: 700; color: var(--acento-oscuro); padding: 34px 0; animation: latido 1.4s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: .45; } }
 .lugares-info { font-size: 1.2rem; background: var(--blanco); display: inline-block; padding: 10px 22px; border-radius: 999px; box-shadow: var(--sombra); }
 .caja-ok { background: var(--blanco); border: 3px solid var(--acento); border-radius: var(--radio); padding: 28px 22px; margin-bottom: 20px; }
 .caja-ok .icono-grande { font-size: 3.5rem; }

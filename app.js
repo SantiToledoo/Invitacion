@@ -516,7 +516,8 @@
   function aplicarInvitado(nombre, lugares) {
     invitado = nombre;
     if (lugares > 0) maxLugares = Math.min(lugares, 30);
-    $("sobre-para").textContent = "Querido/a " + nombre + ", tenés una invitación especial";
+    var sp = $("sobre-para");   // el sobre se borra al abrirlo: si la planilla contesta después, ya no está
+    if (sp) sp.textContent = "Querido/a " + nombre + ", tenés una invitación especial";
     var s = $("saludo-invitado");
     s.textContent = "✨ Invitación para: " + nombre;
     s.classList.remove("oculto");
@@ -559,17 +560,48 @@
   try { previo = JSON.parse(lsGet(claveRsvp) || "null"); } catch (e) {}
   if (previo) mostrarConfirmado(previo);
 
+  /* Invitación personal: hasta que la planilla diga cuántos lugares tiene, no se muestra ningún número
+     (antes se veía el valor por defecto, 2, y en celulares lentos quedaba así). */
   if (codigo && conf.urlPlanilla) {
-    api({ accion: "invitacion", codigo: codigo }).then(function (r) {
-      if (!r.ok) return;
-      aplicarInvitado(r.nombre, r.lugares);
-      // Si ya respondieron desde otro celular, se muestra su respuesta.
-      if (!previo && r.integrantes && r.integrantes.length) {
-        var vienen = r.integrantes.filter(function (p) { return p.asiste === "Sí"; }).length;
-        mostrarConfirmado({ nombre: r.nombre, asiste: vienen ? "Sí" : "No", personas: vienen, integrantes: r.integrantes,
-                            cancion: r.cancion || "", mensaje: r.mensaje || "" });
-      }
-    }).catch(function () {});
+    var invLista = false;
+    var esperando = function (si) {
+      form.classList.toggle("esperando", si);
+      $("cargando-inv").classList.toggle("oculto", !si);
+    };
+    var sinDatos = function () {   // no se pudo leer la planilla: formulario libre, como el link general
+      if (invLista) return;
+      invLista = true; esperando(false);
+      lugaresFijos = false; maxLugares = Math.max(maxLugares, 10);
+      pintarPersonas(leerPersonas().slice(0, 1), 1);
+    };
+    var noEncontrada = function () {   // el código no existe (por ejemplo, una invitación borrada)
+      invLista = true; esperando(false);
+      form.classList.add("oculto"); $("ya-confirmado").classList.add("oculto");
+      var wa = String(conf.whatsapp || "").replace(/\D/g, "");
+      $("inv-no-encontrada").innerHTML = '<p class="icono-grande">😕</p><h3>No encontramos esta invitación</h3>' +
+        '<p>Puede que el link esté incompleto o que lo hayamos cambiado. Escribinos y te pasamos el correcto.</p>' +
+        (wa ? '<a class="boton" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">💬 Escribinos por WhatsApp</a>' : '');
+      $("inv-no-encontrada").classList.remove("oculto");
+    };
+    var cargarInvitacion = function (intento) {
+      api({ accion: "invitacion", codigo: codigo }).then(function (r) {
+        if (!r.ok) return r.error === "no_encontrado" ? noEncontrada() : sinDatos();
+        invLista = true; esperando(false); lugaresFijos = true;
+        aplicarInvitado(r.nombre, r.lugares);
+        // Si ya respondieron desde otro celular, se muestra su respuesta.
+        if (!previo && r.integrantes && r.integrantes.length) {
+          var vienen = r.integrantes.filter(function (p) { return p.asiste === "Sí"; }).length;
+          mostrarConfirmado({ nombre: r.nombre, asiste: vienen ? "Sí" : "No", personas: vienen, integrantes: r.integrantes,
+                              cancion: r.cancion || "", mensaje: r.mensaje || "" });
+        }
+      }).catch(function (e) {   // falla de conexión: se reintenta dos veces antes de rendirse
+        if (window.console) console.warn("No se pudo leer la invitación:", e);
+        if (intento < 3) setTimeout(function () { cargarInvitacion(intento + 1); }, 2000); else sinDatos();
+      });
+    };
+    if (!previo) esperando(true);
+    setTimeout(sinDatos, 25000);   // si la planilla no contesta en 25 segundos, se puede confirmar igual
+    cargarInvitacion(1);
   }
 
   function enviarPorWhatsapp(d) {
