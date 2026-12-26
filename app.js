@@ -362,15 +362,6 @@
     document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove();
   }
 
-  /* ---------- Fotos de invitados ---------- */
-  var FI = B.fotosInvitados || {};
-  $("hashtag").textContent = B.hashtag || "";
-  if (FI.url || B.hashtag) {
-    $("fotos-invitados-texto").textContent = FI.url ? (FI.texto || "")
-      : "¡Queremos ver la fiesta desde tus ojos! Compartí tus fotos y videos del casamiento con nuestro hashtag.";
-    if (FI.url) $("btn-subir-fotos").href = FI.url; else $("btn-subir-fotos").classList.add("oculto");
-  } else ocultarSeccion("fotos-invitados");
-
   /* ---------- Alojamiento ---------- */
   if (B.alojamiento && B.alojamiento.length) {
     $("lista-alojamiento").innerHTML = B.alojamiento.map(function (a) {
@@ -398,7 +389,13 @@
     if (!otra) return { opcion: opcionesComida[0], cual: "" };
     return { opcion: otra, cual: valor.replace(/^otr[oa]s?\s*(\([^)]*\))?\s*:?\s*/i, "") };
   }
-  if (conf.fechaLimite) $("texto-limite").innerHTML = "Por favor, confirmá antes del <b>" + esc(conf.fechaLimite) + "</b>";
+  if (conf.fechaLimite) {   // fecha límite: arriba (después de la cuenta regresiva) y en "Confirmá tu asistencia"
+    $("texto-limite").innerHTML = "📅 Confirmá antes del <b>" + esc(conf.fechaLimite) + "</b>";
+    $("texto-limite").className = "limite-destacado";
+    $("aviso-limite").innerHTML = '<p>📅 Por favor, confirmá tu asistencia antes del <b>' + esc(conf.fechaLimite) + '</b></p>' +
+      '<a class="boton" href="#confirmar">✅ Confirmar asistencia</a>';
+    $("aviso-limite").classList.remove("oculto");
+  }
   if (!conf.preguntarCancion) $("bloque-cancion").classList.add("oculto");
 
   function tarjetaPersona(i, p, total) {
@@ -533,6 +530,7 @@
   if (invitado) aplicarInvitado(invitado, maxLugares);
 
   function mostrarConfirmado(d) {
+    $("aviso-limite").classList.add("oculto");   // ya respondió: no hace falta recordarle la fecha
     var box = $("ya-confirmado"), si = d.asiste === "Sí", l = d.integrantes || [];
     var saludo = invitado || d.nombre;
     var vienen = l.filter(function (p) { return p.asiste === "Sí"; }), noVienen = l.filter(function (p) { return p.asiste !== "Sí"; });

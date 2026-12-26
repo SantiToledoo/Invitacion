@@ -18,7 +18,6 @@ Está pensada para que **cualquier invitado la pueda usar**, aunque casi no use 
 | 📷 **Galería** | Fotos en grilla; al tocar se ven grandes y se pueden pasar deslizando. |
 | 🎬 **Videos** | De YouTube o archivos propios. |
 | 🎁 **Regalos** | **Lista de regalos**: cada invitado toca “Lo regalo yo” y queda reservado a su nombre para que nadie lo repita (puede liberarlo si cambia de idea). Además, alias con botón **“Copiar”**, titular y un aviso para que verifiquen los datos antes de transferir. |
-| 📸 **Compartí tus fotos** | Botón para que los invitados suban sus fotos a un álbum compartido + hashtag. |
 | 🏨 **Alojamiento** | Hoteles recomendados (opcional). |
 | 🎵 **Música** | Música de fondo opcional con botón para pausar. |
 
@@ -45,9 +44,6 @@ Todo se cambia en **`config.js`**. Abrilo (en GitHub: tocá el archivo y luego e
 
 ### Música
 Subí un `.mp3` a la carpeta `musica` y escribí `musica: "musica/cancion.mp3"`. Empieza a sonar cuando el invitado abre el sobre.
-
-### Fotos de los invitados durante la fiesta
-Creá un álbum compartido en **Google Fotos** (o una carpeta de Google Drive con permiso de “Editor” para cualquiera con el link) y pegá el link en `fotosInvitados.url`.
 
 ---
 

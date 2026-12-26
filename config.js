@@ -18,7 +18,6 @@ window.BODA = {
   fechaTexto: "Viernes 5 de febrero de 2027",
 
   frase: "Hay momentos en la vida que son especiales por sí solos, pero compartirlos con las personas que queremos los hace inolvidables.",
-  hashtag: "#SantiYSol2027",
 
   /* ---------- 2. FOTO DE PORTADA Y MÚSICA ---------- */
   fotoPortada: "fotos/portada.jpg",           // Foto de fondo en PC (horizontal). Vacío = fondo bordó
@@ -112,14 +111,6 @@ window.BODA = {
     ],
     aviso: "Antes de confirmar la transferencia, verificá que el titular que te muestra tu banco sea Santiago Fabian Toledo.",
     listaUrl: ""   // Link a una lista de regalos de una tienda (opcional)
-  },
-
-  /* ---------- 11. FOTOS DE LOS INVITADOS ---------- */
-  // Creá una carpeta compartida en Google Drive o un álbum de Google Fotos con permiso para "agregar"
-  // y pegá el link acá. Los invitados podrán subir sus fotos de la fiesta.
-  fotosInvitados: {
-    texto: "¡Queremos ver la fiesta desde tus ojos! Subí tus fotos y videos del casamiento a nuestro álbum compartido.",
-    url: ""
   },
 
   /* ---------- 12. ALOJAMIENTO (opcional, para invitados de otras ciudades) ---------- */
