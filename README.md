@@ -14,14 +14,12 @@ Está pensada para que **cualquier invitado la pueda usar**, aunque casi no use 
 | 📍 **Ceremonia y fiesta** | Hora, dirección, mapa y botón **“Cómo llegar”** (abre Google Maps con el recorrido). |
 | 🕒 **Cronograma** | Qué pasa a cada hora. |
 | 👗 **Vestimenta** | Código de vestimenta y paleta de colores sugerida. |
-| ✅ **Confirmar asistencia** | Una tarjeta por cada lugar reservado (si la invitación es para 7, aparecen 7): nombre, apellido, “¡Confirmo! / No podré asistir”, si es **adulto o niño/a** y su **menú** (vegetariano, vegano, sin TACC…). Al final, canción para la fiesta y mensaje. Si ya respondieron, ven su respuesta aunque abran el link desde otro celular, y la pueden cambiar. |
+| ✅ **Confirmar asistencia** | Una tarjeta por cada lugar reservado (si la invitación es para 7, aparecen 7): nombre, apellido, “¡Confirmo! / No podré asistir”, si es **adulto o niño/a** y su **restricción alimentaria** con botones grandes (ninguna, vegetariano, vegano, celíaco o “Otra”, que abre un casillero para escribir cuál). Al final, canción para la fiesta y mensaje. Si ya respondieron, ven su respuesta aunque abran el link desde otro celular, y la pueden cambiar. |
 | 📷 **Galería** | Fotos en grilla; al tocar se ven grandes y se pueden pasar deslizando. |
 | 🎬 **Videos** | De YouTube o archivos propios. |
 | 🎁 **Regalos** | **Lista de regalos**: cada invitado toca “Lo regalo yo” y queda reservado a su nombre para que nadie lo repita (puede liberarlo si cambia de idea). Además, alias con botón **“Copiar”**, titular y un aviso para que verifiquen los datos antes de transferir. |
 | 📸 **Compartí tus fotos** | Botón para que los invitados suban sus fotos a un álbum compartido + hashtag. |
 | 🏨 **Alojamiento** | Hoteles recomendados (opcional). |
-| ❓ **Preguntas frecuentes** | Estacionamiento, dietas, etc. |
-| 💬 **Contacto** | Botones de WhatsApp de los novios. |
 | 🎵 **Música** | Música de fondo opcional con botón para pausar. |
 
 Las secciones que dejes vacías en la configuración **desaparecen solas**.

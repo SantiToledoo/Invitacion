@@ -204,6 +204,7 @@ small { color: var(--texto-suave); font-weight: 400; }
 .tarjeta .icono-grande { font-size: 2.6rem; }
 .tarjeta .hora { font-size: 1.5rem; font-weight: 700; color: var(--acento-oscuro); }
 .tarjeta .direccion { color: var(--texto-suave); }
+.tarjeta .nota-evento { font-weight: 700; color: var(--acento-oscuro); }
 .tarjeta iframe { width: 100%; height: 220px; border: 0; display: block; }
 
 /* Cronograma */
@@ -235,7 +236,8 @@ input[type=text], input[type=tel], input[type=number], input[type=password], inp
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 4px rgba(123,30,46,.18); }
 textarea { resize: vertical; }
 .opciones-grandes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.opcion { margin: 0 !important; }
+.opcion, .formulario .opcion { margin: 0 !important; display: flex; }
+.opcion span { flex: 1; }
 .opcion input, .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .opcion span {
   display: flex; align-items: center; justify-content: center; text-align: center;
@@ -270,6 +272,9 @@ select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-ri
 .persona label { margin-top: 12px !important; font-size: 1rem !important; }
 .persona .pregunta { font-weight: 700; margin: 18px 0 8px; }
 .persona .opcion span { padding: 12px 8px; min-height: 52px; font-size: 1rem; }
+.opciones-dieta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opciones-dieta .opcion:first-child { grid-column: 1 / -1; }
+.persona .opciones-dieta .opcion { margin: 0 !important; }
 .fila-2 { display: grid; gap: 0 12px; }
 @media (min-width: 560px) { .fila-2 { grid-template-columns: 1fr 1fr; } }
 .quitar-persona { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; color: var(--texto-suave); font-size: 1rem; cursor: pointer; }
@@ -347,13 +352,6 @@ select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-ri
 .hashtag { font-family: "Cormorant Garamond", serif; font-size: 1.8rem; font-weight: 600; color: var(--acento-oscuro); }
 
 /* Preguntas */
-.acordeon { text-align: left; }
-.acordeon details { background: var(--blanco); border-radius: 14px; margin-bottom: 12px; box-shadow: var(--sombra); }
-.acordeon summary { padding: 18px 22px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
-.acordeon summary::-webkit-details-marker { display: none; }
-.acordeon summary::after { content: "+"; font-size: 1.5rem; line-height: 1; color: var(--acento); }
-.acordeon details[open] summary::after { content: "−"; }
-.acordeon details p { padding: 0 22px 18px; margin: 0; }
 
 /* Pie (deja lugar para el menú fijo) */
 .pie { text-align: center; padding: 56px 16px calc(var(--alto-menu) + 40px + env(safe-area-inset-bottom)); background: var(--acento-oscuro); color: #fff; }

@@ -48,6 +48,7 @@ window.BODA = {
       hora: "21:00 hs",
       lugar: "Ceremonia y fiesta",
       direccion: "",
+      nota: "🚗 Hay estacionamiento",
       link: "https://maps.app.goo.gl/14rBdLSW4CCv9jAi8"
     }
   ],
@@ -95,14 +96,15 @@ window.BODA = {
     lugaresPorDefecto: 2,
     // El formulario muestra una tarjeta por cada lugar reservado: nombre, apellido y si viene.
     preguntarNinos: true,     // pregunta si cada persona es adulto o niño/a
-    preguntarComida: true,    // pregunta el menú de cada persona
-    opcionesComida: ["Ninguno", "Vegetariano", "Vegano", "Celíaco (sin TACC)", "Diabético", "Otro (contalo en el mensaje)"],
+    preguntarComida: true,    // pregunta la restricción alimentaria de cada persona
+    // La primera opción es "sin restricción". La que empieza con "Otra" abre un casillero para escribir cuál.
+    opcionesComida: ["Ninguna", "Vegetariano", "Vegano", "Celíaco (sin TACC)", "Otra"],
     preguntarCancion: true
   },
 
   /* ---------- 10. REGALOS ---------- */
   regalos: {
-    texto: "Su presencia es nuestro mejor regalo 💝 Si además quieren hacernos un obsequio, pueden elegir algo de nuestra lista o hacer una transferencia.",
+    texto: "Su presencia es nuestro mejor regalo 💝 Si además quieren hacernos un obsequio, pueden hacer una transferencia o elegir algo de nuestra lista.",
     // true = muestra la lista de regalos que cargás desde el panel (pestaña 🎁 Regalos) o en la planilla.
     listaRegalos: true,
     cuentas: [
@@ -123,17 +125,5 @@ window.BODA = {
   /* ---------- 12. ALOJAMIENTO (opcional, para invitados de otras ciudades) ---------- */
   alojamiento: [
     // { nombre: "Hotel Ejemplo", texto: "A 5 cuadras del salón. Mencioná la boda para un descuento.", url: "https://..." }
-  ],
-
-  /* ---------- 13. PREGUNTAS FRECUENTES ---------- */
-  preguntas: [
-    { p: "¿Hay estacionamiento?", r: "Sí, el salón cuenta con estacionamiento." },
-    { p: "¿Hasta cuándo puedo confirmar?", r: "Hasta el 5 de enero de 2027. Necesitamos saberlo para organizar las mesas." },
-    { p: "Tengo una dieta especial, ¿qué hago?", r: "Indicalo al confirmar tu asistencia: para cada persona podés elegir su menú (vegetariano, vegano, sin TACC, etc.) y lo vamos a tener en cuenta." }
-  ],
-
-  /* ---------- 14. CONTACTO ---------- */
-  contactos: [
-    { nombre: "Santi", whatsapp: "5491158958374" }
   ]
 };

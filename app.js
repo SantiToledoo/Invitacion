@@ -146,6 +146,7 @@
         '<p class="hora">' + esc(ev.hora) + '</p>' +
         (ev.lugar && ev.lugar !== ev.titulo ? '<p><b>' + esc(ev.lugar) + '</b></p>' : "") +
         (ev.direccion ? '<p class="direccion">' + esc(ev.direccion) + '</p>' : "") +
+        (ev.nota ? '<p class="nota-evento">' + esc(ev.nota) + '</p>' : "") +
         '<a class="boton boton-ancho" target="_blank" rel="noopener" href="' + esc(ir) + '">📍 Ver ubicación / Cómo llegar</a>' +
         '</div>' + (ev.direccion ? '<iframe loading="lazy" title="Mapa ' + esc(ev.titulo) + '" src="https://www.google.com/maps?q=' + q + '&output=embed"></iframe>' : "") + '</article>';
     }).join("");
@@ -373,26 +374,25 @@
     }).join("");
   } else ocultarSeccion("alojamiento");
 
-  /* ---------- Preguntas ---------- */
-  if (B.preguntas && B.preguntas.length) {
-    $("lista-preguntas").innerHTML = B.preguntas.map(function (q) {
-      return '<details class="aparecer"><summary>' + esc(q.p) + '</summary><p>' + esc(q.r) + '</p></details>';
-    }).join("");
-  } else ocultarSeccion("preguntas");
-
-  /* ---------- Contacto ---------- */
-  if (B.contactos && B.contactos.length) {
-    $("lista-contactos").innerHTML = B.contactos.map(function (c) {
-      return '<a class="boton" target="_blank" rel="noopener" href="https://wa.me/' + esc(String(c.whatsapp).replace(/\D/g, "")) + '">💬 ' + esc(c.nombre) + '</a>';
-    }).join("");
-  } else ocultarSeccion("contacto");
-
   /* =====================================================================
      CONFIRMACIÓN DE ASISTENCIA — una tarjeta por cada persona de la invitación
      ===================================================================== */
   var form = $("form-rsvp");
   var lugaresFijos = !!codigo || lugaresParam > 0;   // invitación personal: una tarjeta por lugar reservado
-  var opcionesComida = conf.opcionesComida || ["Ninguno", "Vegetariano", "Vegano", "Celíaco (sin TACC)", "Diabético", "Otro (contalo en el mensaje)"];
+  var opcionesComida = conf.opcionesComida || ["Ninguna", "Vegetariano", "Vegano", "Celíaco (sin TACC)", "Otra"];
+  var esOtra = function (o) { return /^otr/i.test(o || ""); };   // "Otra": abre un casillero para escribir cuál
+  var iconoDieta = function (o) {
+    return /ningun/i.test(o) ? "🍽️" : /vegetar/i.test(o) ? "🥗" : /vegan/i.test(o) ? "🌱" : /cel[ií]ac|tacc/i.test(o) ? "🌾" : esOtra(o) ? "✏️" : "•";
+  };
+  /* Separa lo guardado ("Vegano", "Otra: sin lactosa"...) en el botón elegido y el texto de "¿Cuál?". */
+  function leerDieta(valor) {
+    valor = String(valor || "");
+    if (!valor || /^ningun/i.test(valor)) return { opcion: opcionesComida[0], cual: "" };
+    if (opcionesComida.indexOf(valor) >= 0) return { opcion: valor, cual: "" };
+    var otra = opcionesComida.filter(esOtra)[0];
+    if (!otra) return { opcion: opcionesComida[0], cual: "" };
+    return { opcion: otra, cual: valor.replace(/^otr[oa]s?\s*(\([^)]*\))?\s*:?\s*/i, "") };
+  }
   if (conf.fechaLimite) $("texto-limite").innerHTML = "Por favor, confirmá antes del <b>" + esc(conf.fechaLimite) + "</b>";
   if (!conf.preguntarCancion) $("bloque-cancion").classList.add("oculto");
 
@@ -401,6 +401,7 @@
     if (/^Invitado \d+$/.test(p.nombre || "")) p.nombre = "";   // sin nombre: se deja el casillero vacío
     var n = "p" + i, titulo = total === 1 ? "Tus datos" : "Invitado " + (i + 1);
     var marcado = function (a, b) { return a === b ? " checked" : ""; };
+    var dieta = leerDieta(p.comida);
     return '<fieldset class="persona" data-i="' + i + '">' +
       '<legend>' + titulo + '</legend>' +
       (!lugaresFijos && i > 0 ? '<button type="button" class="quitar-persona" data-quitar="' + i + '" aria-label="Quitar persona">✕</button>' : '') +
@@ -421,12 +422,21 @@
             '<label class="opcion"><input type="radio" name="' + n + '-tipo" value="Niño/a"' + marcado(p.tipo, "Niño/a") + '><span>🧒 Niño/a</span></label>' +
           '</div>' : '') +
         (conf.preguntarComida !== false ?
-          '<label for="' + n + '-comida">¿Algún requerimiento en la alimentación?</label>' +
-          '<select id="' + n + '-comida" data-campo="comida">' + opcionesComida.map(function (o) {
-            return '<option' + (o === (p.comida || opcionesComida[0]) ? " selected" : "") + '>' + esc(o) + '</option>';
-          }).join("") + '</select>' : '') +
+          '<p class="pregunta">¿Alguna restricción alimentaria?</p>' +
+          '<div class="opciones-dieta">' + opcionesComida.map(function (o) {
+            return '<label class="opcion"><input type="radio" name="' + n + '-dieta" value="' + esc(o) + '"' + marcado(o, dieta.opcion) + '><span>' + iconoDieta(o) + ' ' + esc(o) + '</span></label>';
+          }).join("") + '</div>' +
+          '<div class="dieta-otra' + (esOtra(dieta.opcion) ? '' : ' oculto') + '">' +
+            '<label for="' + n + '-dieta-otra">¿Cuál?</label>' +
+            '<input id="' + n + '-dieta-otra" data-campo="dieta-otra" type="text" maxlength="60" autocomplete="off" placeholder="Ej: diabético, sin lactosa, alergia al maní" value="' + esc(dieta.cual) + '">' +
+          '</div>' : '') +
       '</div>' +
     '</fieldset>';
+  }
+
+  function comidaDe(f, i, cual) {
+    var d = f.querySelector('input[name="p' + i + '-dieta"]:checked'), o = d ? d.value : opcionesComida[0];
+    return esOtra(o) && cual ? o + ": " + cual : o;
   }
 
   /* Lee lo que completó el invitado en cada tarjeta. */
@@ -437,7 +447,7 @@
       var tipo = f.querySelector('input[name="p' + i + '-tipo"]:checked');
       return { nombre: sel('[data-campo="nombre"]').trim(), apellido: sel('[data-campo="apellido"]').trim(),
                asiste: asiste ? asiste.value : "", tipo: tipo ? tipo.value : "Adulto",
-               comida: sel('[data-campo="comida"]') || opcionesComida[0] };
+               comida: comidaDe(f, i, sel('[data-campo="dieta-otra"]').trim()) };
     });
   }
 
@@ -455,6 +465,8 @@
     var ninos = vienen.filter(function (p) { return p.tipo === "Niño/a"; }).length;
     document.querySelectorAll("#integrantes .persona").forEach(function (f, k) {
       f.querySelector(".persona-extra").classList.toggle("oculto", l[k].asiste !== "Sí");
+      var otra = f.querySelector(".dieta-otra");
+      if (otra) otra.classList.toggle("oculto", !esOtra(l[k].comida));
       f.classList.toggle("viene", l[k].asiste === "Sí");
       f.classList.toggle("no-viene", l[k].asiste === "No");
     });
@@ -469,6 +481,12 @@
   }
 
   form.addEventListener("change", actualizarResumen);
+  form.addEventListener("change", function (e) {   // al elegir "Otra", el cursor va al casillero "¿Cuál?"
+    if (/-dieta$/.test(e.target.name || "") && esOtra(e.target.value)) {
+      var c = e.target.closest(".persona").querySelector('[data-campo="dieta-otra"]');
+      if (c && !c.value) c.focus();
+    }
+  });
   form.addEventListener("input", function (e) {   // al corregir, se borra el aviso de error
     var t = e.target.closest(".persona.falta");
     if (t) { t.classList.remove("falta"); $("error-form").classList.add("oculto"); }
@@ -572,7 +590,8 @@
     if (tarjeta) {
       tarjeta.classList.add("falta");
       tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
-      var inp = tarjeta.querySelector("input[type=text]"); if (inp && !inp.value) setTimeout(function () { inp.focus(); }, 400);
+      var inp = Array.prototype.filter.call(tarjeta.querySelectorAll("input[type=text]"), function (x) { return !x.value && x.offsetParent; })[0];
+      if (inp) setTimeout(function () { inp.focus(); }, 400);
     }
   }
 
@@ -587,6 +606,7 @@
     for (var k = 0; k < l.length; k++) {
       if (!l[k].asiste) return marcarError("👆 Tocá si viene o no" + titulo(k) + ".", tarjetas[k]);
       if (l[k].asiste === "Sí" && (/^Invitado \d+$/.test(l[k].nombre) || !l[k].apellido)) return marcarError("👆 Escribí el nombre y el apellido" + titulo(k) + ".", tarjetas[k]);
+      if (l[k].asiste === "Sí" && esOtra(l[k].comida) && opcionesComida.indexOf(l[k].comida) >= 0) return marcarError("✏️ Contanos cuál es la restricción alimentaria" + titulo(k) + ".", tarjetas[k]);
     }
     if (!codigo && !invitado && /^Invitado \d+$/.test(l[0].nombre)) return marcarError("👆 Escribí tu nombre.", tarjetas[0]);
     $("error-form").classList.add("oculto");
