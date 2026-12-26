@@ -86,7 +86,7 @@ window.BODA = {
 
   /* ---------- 9. CONFIRMACIÓN DE ASISTENCIA (RSVP) ---------- */
   confirmacion: {
-    fechaLimite: "5 de enero de 2027",
+    fechaLimite: "15 de enero de 2027",
     // Pegá acá la dirección de tu Google Apps Script (ver README, paso "Planilla de confirmaciones").
     // Si lo dejás vacío, las confirmaciones se envían por WhatsApp.
     urlPlanilla: "https://script.google.com/macros/s/AKfycbzMumATRBx1QuNbGK6KF2Gh6lG-7oPp_2sZ8bhDYV-JTfHWH2gZH7xFS2QNKzXOiaI8sg/exec",
