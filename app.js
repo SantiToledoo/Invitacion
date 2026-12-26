@@ -248,7 +248,7 @@
   } else ocultarSeccion("regalos");
 
   /* Lista de regalos: los invitados reservan uno para que no se repita. */
-  var regalos = [], regaloElegido = null;
+  var regalos = [], regaloElegido = null, verTodosRegalos = false, REGALOS_VISIBLES = 12;
   function misRegalos() { try { return JSON.parse(lsGet("regalos-mios") || "{}"); } catch (e) { return {}; } }
   function guardarMisRegalos(m) { lsSet("regalos-mios", JSON.stringify(m)); }
 
@@ -269,7 +269,7 @@
       var pa = mios[a.id] ? 0 : a.reservado ? 2 : 1, pb = mios[b.id] ? 0 : b.reservado ? 2 : 1;
       return pa - pb;
     });
-    $("lista-regalos").innerHTML = orden.map(function (g) {
+    $("lista-regalos").innerHTML = orden.map(function (g, k) {
       var mio = g.reservado && mios[g.id];
       var pie;
       if (mio) pie = '<p class="regalo-estado mio">✅ Lo vas a regalar vos</p>' +
@@ -277,14 +277,19 @@
       else if (g.reservado) pie = '<p class="regalo-estado">💝 Ya lo eligió alguien</p>';
       else pie = '<button class="boton boton-ancho" data-reservar="' + esc(g.id) + '">🎁 Lo regalo yo</button>';
       var link = /^https?:\/\//i.test(g.link || "") ? g.link : "";
-      return '<article class="regalo' + (g.reservado && !mio ? ' reservado' : '') + (mio ? ' mio' : '') + '">' +
+      var escondido = !verTodosRegalos && k >= REGALOS_VISIBLES;   // con muchos regalos, primero se ven 12
+      return '<article class="regalo' + (g.reservado && !mio ? ' reservado' : '') + (mio ? ' mio' : '') + (escondido ? ' oculto' : '') + '">' +
         '<h4>' + esc(g.nombre) + '</h4>' +
         (g.detalle ? '<p class="regalo-detalle">' + esc(g.detalle) + '</p>' : '') +
         (g.precio ? '<p class="regalo-precio">' + esc(g.precio) + '</p>' : '') +
         (link ? '<a class="regalo-link" target="_blank" rel="noopener" href="' + esc(link) + '">🔗 Ver ejemplo</a>' : '') +
         '<div class="regalo-pie">' + pie + '</div></article>';
     }).join("");
+    var mas = $("btn-mas-regalos"), faltan = orden.length - REGALOS_VISIBLES;
+    mas.classList.toggle("oculto", verTodosRegalos || faltan <= 0);
+    mas.textContent = "⬇️ Ver todos los regalos (" + faltan + " más)";
   }
+  $("btn-mas-regalos").onclick = function () { verTodosRegalos = true; pintarRegalos(); };
 
   function abrirModalRegalo(g) {
     regaloElegido = g;

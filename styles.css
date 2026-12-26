@@ -315,8 +315,8 @@ select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-ri
 /* ===== REGALOS ===== */
 .bloque-regalos { margin-top: 40px; }
 .bloque-regalos > h3 { margin-bottom: 6px; }
-.grilla-regalos { display: grid; gap: 16px; margin-top: 22px; text-align: left; }
-@media (min-width: 640px) { .grilla-regalos { grid-template-columns: repeat(2, 1fr); } }
+.grilla-regalos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; text-align: left; }
+@media (min-width: 640px) { .grilla-regalos { gap: 16px; } }
 @media (min-width: 980px) { .grilla-regalos { grid-template-columns: repeat(3, 1fr); } }
 .regalo {
   background: var(--blanco); border-radius: var(--radio); box-shadow: var(--sombra); padding: 22px 20px;
@@ -329,6 +329,14 @@ select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-ri
 .regalo-pie { margin-top: auto; padding-top: 10px; }
 .regalo-estado { margin: 0; font-weight: 700; text-align: center; color: var(--texto-suave); padding: 10px; background: var(--fondo-suave); border-radius: 999px; }
 .regalo.reservado { opacity: .7; box-shadow: none; background: #f7f5f5; }
+#btn-mas-regalos { display: flex; margin: 22px auto 0; }
+@media (max-width: 639px) {   /* celular: dos regalos por fila, tarjetas más chicas */
+  .regalo { padding: 14px 12px; gap: 4px; }
+  .regalo h4 { font-size: 1rem; }
+  .regalo-detalle { font-size: .88rem; }
+  .regalo-pie .boton { padding: 10px 8px; font-size: .92rem; min-height: 0; }
+  .regalo-estado { padding: 8px 6px; font-size: .88rem; }
+}
 .regalo.mio { border-color: var(--acento); }
 .regalo-estado.mio { color: var(--acento); background: var(--rosa-claro); margin-bottom: 8px; }
 
