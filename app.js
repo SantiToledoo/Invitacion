@@ -421,7 +421,7 @@
           '<p class="pregunta">¿Es adulto o niño/a?</p>' +
           '<div class="opciones-grandes">' +
             '<label class="opcion"><input type="radio" name="' + n + '-tipo" value="Adulto"' + (p.tipo === "Niño/a" ? "" : " checked") + '><span>👤 Adulto</span></label>' +
-            '<label class="opcion"><input type="radio" name="' + n + '-tipo" value="Niño/a"' + marcado(p.tipo, "Niño/a") + '><span>🧒 Niño/a</span></label>' +
+            '<label class="opcion"><input type="radio" name="' + n + '-tipo" value="Niño/a"' + marcado(p.tipo, "Niño/a") + '><span class="doble">🧒 Niño/a<small>hasta 12 años</small></span></label>' +
           '</div>' : '') +
         (conf.preguntarComida !== false ?
           '<p class="pregunta">¿Alguna restricción alimentaria?</p>' +

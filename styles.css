@@ -245,6 +245,8 @@ textarea { resize: vertical; }
   font-size: 1.1rem; cursor: pointer; background: #fff; transition: all .15s;
 }
 .opcion span:hover { border-color: var(--rosa); }
+.opcion span.doble { flex-direction: column; gap: 2px; }
+.opcion span.doble small { font-size: .82rem; font-weight: 600; color: var(--texto-suave); }
 .opcion input:checked + span { border-color: var(--acento); background: var(--rosa-claro); box-shadow: 0 0 0 4px rgba(123,30,46,.2); }
 .opcion input:focus-visible + span, .chip input:focus-visible + span { outline: 3px solid var(--dorado); }
 .contador { display: flex; align-items: center; justify-content: center; gap: 20px; }
