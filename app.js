@@ -414,7 +414,7 @@
         '<label class="opcion"><input type="radio" name="' + n + '-asiste" value="Sí"' + marcado(p.asiste, "Sí") + '><span>🎉 ¡Confirmo!</span></label>' +
         '<label class="opcion"><input type="radio" name="' + n + '-asiste" value="No"' + marcado(p.asiste, "No") + '><span>😢 No podré asistir</span></label>' +
       '</div>' +
-      '<div class="persona-extra' + (p.asiste === "Sí" ? "" : " oculto") + '">' +
+      '<div class="persona-extra' + (p.asiste === "No" ? " oculto" : "") + '">' +
         (conf.preguntarNinos !== false ?
           '<p class="pregunta">¿Es adulto o niño/a?</p>' +
           '<div class="opciones-grandes">' +
@@ -464,7 +464,7 @@
     var l = leerPersonas(), vienen = l.filter(function (p) { return p.asiste === "Sí"; });
     var ninos = vienen.filter(function (p) { return p.tipo === "Niño/a"; }).length;
     document.querySelectorAll("#integrantes .persona").forEach(function (f, k) {
-      f.querySelector(".persona-extra").classList.toggle("oculto", l[k].asiste !== "Sí");
+      f.querySelector(".persona-extra").classList.toggle("oculto", l[k].asiste === "No");
       var otra = f.querySelector(".dieta-otra");
       if (otra) otra.classList.toggle("oculto", !esOtra(l[k].comida));
       f.classList.toggle("viene", l[k].asiste === "Sí");
