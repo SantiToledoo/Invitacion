@@ -32,7 +32,7 @@ Todo se cambia en **`config.js`**. Abrilo (en GitHub: tocá el archivo y luego e
 
 ### Fotos (portada y "Nuestro book")
 - **Portada:** `fotoPortada` (foto horizontal, se usa en PC) y `fotoPortadaCelular` (foto vertical, se usa en el celular). En PC el texto va a la izquierda, así que conviene una foto con la pareja a la derecha o al centro.
-- **Nuestro book:** las fotos están en `fotos/book/` (01.jpg, 02.jpg…) y una copia chica de cada una en `fotos/book/mini/` para que la grilla cargue rápido. En `config.js` → `galeria` está la lista: para sacar una foto borrá su línea; para cambiar el orden mové las líneas.
+- **Nuestro book:** las fotos están en `fotos/book/` (foto01.jpg, foto02.jpg…) y una copia chica de cada una en `fotos/book/mini/` para que la grilla cargue rápido. En `config.js` → `galeria` está la lista: para sacar una foto borrá su línea; para cambiar el orden mové las líneas.
 - Para agregar una foto nueva: subila a `fotos/book/` en GitHub (**Add file → Upload files**, máximo 25 MB por archivo) y agregá su nombre en `galeria`. Si no tiene copia chica en `mini/`, se usa la grande.
 
 > 💡 Ideal: fotos de menos de **1 MB** (podés achicarlas gratis en squoosh.app). Ojo con mayúsculas: `Foto.JPG` no es lo mismo que `foto.jpg`.

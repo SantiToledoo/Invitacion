@@ -70,10 +70,10 @@ window.BODA = {
   // Las fotos están en /fotos/book (y una copia chica en /fotos/book/mini para que cargue rápido).
   // Para sacar una foto, borrá su línea. Para cambiar el orden, mové las líneas.
   galeria: [
-    "fotos/book/01.jpg", "fotos/book/02.jpg", "fotos/book/03.jpg",
-    "fotos/book/04.jpg", "fotos/book/05.jpg", "fotos/book/06.jpg",
-    "fotos/book/07.jpg", "fotos/book/08.jpg", "fotos/book/09.jpg",
-    "fotos/book/10.jpg", "fotos/book/11.jpg", "fotos/book/12.jpg"
+    "fotos/book/foto01.jpg", "fotos/book/foto02.jpg", "fotos/book/foto03.jpg",
+    "fotos/book/foto04.jpg", "fotos/book/foto05.jpg", "fotos/book/foto06.jpg",
+    "fotos/book/foto07.jpg", "fotos/book/foto08.jpg", "fotos/book/foto09.jpg",
+    "fotos/book/foto10.jpg", "fotos/book/foto11.jpg"
   ],
 
   /* ---------- 8. VIDEOS ---------- */
