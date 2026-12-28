@@ -93,6 +93,8 @@ window.BODA = {
     whatsapp: "5491158958374",
     // Máximo de lugares si el link NO trae una cantidad personalizada
     lugaresPorDefecto: 2,
+    // Tope de personas del salón. El panel muestra cuántos lugares quedan libres hasta ese número (0 = no mostrar)
+    cupoMaximo: 150,
     // El formulario muestra una tarjeta por cada lugar reservado: nombre, apellido y si viene.
     preguntarNinos: true,     // pregunta si cada persona es adulto o niño/a
     preguntarComida: true,    // pregunta la restricción alimentaria de cada persona

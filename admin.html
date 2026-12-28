@@ -26,6 +26,8 @@
     .total b { display: block; font-size: 2rem; line-height: 1.1; color: var(--acento); }
     .total span { font-size: .85rem; color: var(--texto-suave); }
     .total.grande { grid-column: 1 / -1; background: var(--acento); }
+    .total-detalle { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.3); font-size: .85rem; color: rgba(255,255,255,.92); }
+    .total-detalle b { display: inline; font-size: 1rem; color: #fff; }
     .menus { background: var(--blanco); border-radius: 14px; padding: 12px 16px; box-shadow: var(--sombra); margin: -6px 0 18px; text-align: center; }
     .resp ul { list-style: none; padding: 0; margin: 8px 0; }
     .resp.vieja { opacity: .6; border-left-color: #cfcacc; }
@@ -212,9 +214,17 @@
 
     function pintar() {
       var t = datos.totales;
+      // Lugares posibles: los que ya confirmaron + los lugares de las invitaciones que todavía no respondieron.
+      // Los que dijeron que no (o vienen menos de los reservados) ya no cuentan.
+      var posibles = (t.personas || 0) + (t.personasPendientes || 0);
+      var liberados = Math.max(0, (t.lugares || 0) - posibles);
+      var tope = Number(conf.cupoMaximo) || 0, libres = tope - posibles;
       $("totales").innerHTML =
-        '<div class="total grande"><b>' + t.personas + '</b><span>personas confirmadas de ' + t.lugares + ' lugares reservados' +
-          (t.personas ? '<br>👤 ' + (t.adultos || 0) + ' adultos · 🧒 ' + (t.ninos || 0) + ' niños' : '') + '</span></div>' +
+        '<div class="total grande"><b>' + t.personas + '</b><span>personas confirmadas de ' + posibles + ' lugares posibles' +
+          (t.personas ? '<br>👤 ' + (t.adultos || 0) + ' adultos · 🧒 ' + (t.ninos || 0) + ' niños' : '') +
+          '<small class="total-detalle">🎟️ ' + t.lugares + ' asignados' + (liberados ? ' · ' + liberados + ' liberados porque no vienen' : '') +
+          (tope ? '<br>' + (libres >= 0 ? '🪑 <b>' + libres + '</b> lugares libres hasta ' + tope : '⚠️ <b>' + (-libres) + '</b> lugares por encima del tope de ' + tope) : '') +
+          '</small></span></div>' +
         '<div class="total"><b>' + t.vienen + '</b><span>✅ invitaciones vienen</span></div>' +
         '<div class="total"><b>' + t.noVienen + '</b><span>❌ no vienen</span></div>' +
         '<div class="total"><b>' + t.pendientes + '</b><span>⏳ pendientes</span></div>' +
@@ -235,7 +245,9 @@
         var est = i.estado === "No viene" ? "No" : i.estado;
         return '<div class="inv"><div class="inv-top"><div><div class="inv-nombre">' + esc(i.nombre) + '</div>' +
           '<div class="inv-det">🎟️ ' + i.lugares + ' lugar(es)' + (i.estado === "Viene" ? ' · vienen <b>' + i.personas + '</b>' +
-            (i.ninos ? ' (' + i.adultos + ' adultos, ' + i.ninos + ' niños)' : '') : '') +
+            (i.ninos ? ' (' + i.adultos + ' adultos, ' + i.ninos + ' niños)' : '') +
+            (i.lugares - i.personas > 0 ? ' · ' + (i.lugares - i.personas) + ' liberado(s)' : '') : '') +
+          (i.estado === "No viene" ? ' · liberados' : '') +
           (i.fecha ? ' · ' + esc(i.fecha) : '') + '</div></div>' +
           '<span class="estado ' + esc(est) + '">' + esc(i.estado) + '</span></div>' +
           '<div class="acciones">' +
